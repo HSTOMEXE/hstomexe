@@ -36,7 +36,7 @@ jobs:
       - name: Build GameHub.exe
         run: |
           python -m pip install --upgrade pip pyinstaller
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name GameHub --icon assets/icon.ico --add-data "web;web" gamehub.py
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name GameHub --icon assets/icon.ico --add-data "web;web" --add-data "assets;assets" gamehub.py
 
       - name: Self-test the built GameHub.exe
         run: |

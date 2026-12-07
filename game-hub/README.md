@@ -2,7 +2,8 @@
 
 **One app for every game launcher on your PC.** Game Hub finds the games you have
 installed in all your launchers, shows them in one library, and starts any of them
-with one click. It also opens and closes the launchers themselves.
+with one click. It counts your playtime, waits in the tray so it opens instantly, and
+can close the launchers for you when you're done playing.
 
 | Launcher | Finds your games | Starts them through |
 |---|---|---|
@@ -18,18 +19,86 @@ with one click. It also opens and closes the launchers themselves.
 | Xbox app / PC Game Pass | ✅ | Xbox app |
 | Anything else | ➕ add it yourself (an `.exe`, a shortcut, or a link) | the game directly |
 
+The plan behind the app, and ideas for later, are in [ROADMAP.md](ROADMAP.md).
+
 ## What you can do
 
-- **Play anything with one click**: click a game, or search and press <kbd>Enter</kbd>.
-- **Search** across every launcher at once (press <kbd>/</kbd> to jump to search).
-- **Favorites** ⭐, **Recently played**, and **Jump back in** for your latest games.
-- **Filter by launcher**, and sort A–Z, by recently played, by most played, or by launcher.
-- **Manage launchers**: see which ones are running, then open or close them (or close all at once).
-- **Cover art is automatic** for most games, even ones not bought on Steam. Set your own picture with *Edit*.
-- **Edit** any game: rename it, change its cover, or give it a custom launch command.
-- **Hide** games you don't want to see (DLC, tools, test servers…).
+**Play**
+- **One click to play**: hover a game and press ▶, or type a few letters in search and press <kbd>Enter</kbd>.
+- **"Starting…" shows at once**, and the game gets a green *Playing* badge as soon as it's running.
+- **Launch profiles**: give a game extra ways to start, like *Windowed* (`-windowed`) or a mod loader.
+  They appear next to its Play button.
+- **GOG games can start directly**, skipping GOG Galaxy, from the same Play menu.
+
+**Your library**
+- **Jump back in**: your latest games at the top, the one you're playing first.
+- **Favorites** ⭐, **Recently played**, a list per launcher, and **Hidden** for DLC, tools and test servers.
+- **Grid or list view**, a size slider for the covers, and sorting A–Z, by recently played,
+  by most played, or by launcher.
+- **A page for every game**: big artwork, playtime, last played, recent sessions, and where it's installed.
+  The page takes its colors from the game's cover.
 - **Surprise me** picks a random game when you can't decide.
-- Right-click any game for more options.
+- **New games appear by themselves**: Game Hub notices when a launcher installs or removes a game.
+
+**Playtime**
+- Counted automatically, **even for games you start from Steam or a desktop shortcut**.
+- Game Hub only looks at the list of running programs, the same list Task Manager shows. It never
+  touches a game's files or memory, so anti-cheat has nothing to complain about.
+
+**Launchers**
+- See which launchers are running, open or close any of them, or close them all at once.
+- **Close launchers after playing** (off until you turn it on): when you quit a game, Game Hub closes
+  the launcher it opened for it. It waits a minute first so your saves can sync to the cloud, and leaves
+  launchers alone while you're still playing something else.
+
+**Always there**
+- **Lives in the tray**: closing the window keeps Game Hub running by the clock, so it opens instantly
+  and keeps counting playtime. Right-click the tray icon for your recent games.
+- **<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>G</kbd> opens it from anywhere**, even from inside a game.
+- **Start with Windows** if you like (Settings → General).
+
+**Artwork**
+- **Automatic** for Steam games, and for most other games too (Game Hub finds them on the Steam store by name).
+- Add a free **SteamGridDB key** (see below) to get pictures for almost everything else.
+- Four pictures per game: **cover** (tall), **background** (wide), **logo** and **icon**.
+  Set your own in *Edit*: a file on your PC or a web link.
+
+**Make it yours**
+- Three themes: **Midnight**, **OLED black** and **Slate**, plus accent colors.
+- **Controller support**: move around with the d-pad or stick, A to open, X to play (see the controls below).
+- Optional soft **sounds** when you move around and start a game (off by default, switch them on in Settings).
+- **Scripts**: run a program or `.bat` file before a game starts and after you stop playing
+  (switch HDR on and off, close a chat app, start a recorder…). For every game, or just one (Edit → Advanced).
+
+**Your data, everywhere**
+- Favorites, playtime, edits and settings live in one folder. **Move it into OneDrive** (Settings → Your data)
+  and every PC with Game Hub shares the same library.
+- Game Hub keeps a **daily backup** of your library for the last two weeks.
+- **Inspect** (any game's ⋯ menu) shows exactly how Game Hub starts the game, how it spots that you're
+  playing, where its pictures came from, and what your scripts printed. Handy when something's off.
+
+## Controls
+
+| Keyboard | |
+|---|---|
+| <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>F</kbd> | Search |
+| <kbd>Enter</kbd> in search | Play the first result |
+| Arrow keys | Move between games |
+| <kbd>Enter</kbd> on a game | Open its page |
+| <kbd>Space</kbd> on a game | Play it |
+| <kbd>Esc</kbd> or <kbd>Backspace</kbd> | Back |
+| Right-click a game | More options |
+
+| Controller | |
+|---|---|
+| D-pad or left stick | Move around |
+| **A** | Open / choose |
+| **B** | Back |
+| **X** | Play the selected game |
+| **Y** | Favorite |
+| **LB / RB** | Previous / next list (All games, Favorites, Recently played, each launcher) |
+| **Menu** (☰) | The selected game's options |
+| **View** (⧉) | Search |
 
 ## Get it
 
@@ -52,40 +121,76 @@ with one click. It also opens and closes the launchers themselves.
 
 To make your own `GameHub.exe`, double-click **`build_exe.bat`**; it ends up in `dist\`.
 
+### Optional: a SteamGridDB key for more artwork
+
+1. Sign in at [steamgriddb.com](https://www.steamgriddb.com/) (it's free).
+2. Open **Preferences → API** and click **Generate API key**.
+3. Paste the key into Game Hub: **Settings → Artwork → SteamGridDB key → Save**.
+
+The key stays in Game Hub's settings on your PC. Never paste it into a chat or send it to anyone.
+
 ## Good to know
 
 - **Windows 10/11.** The window opens in Microsoft Edge's app mode (Edge comes with Windows), so it
   looks like a normal app with no tabs or address bar. Chrome works too.
-- **Game Hub closes itself** a few seconds after you close its window. Opening it again while it's
-  running just brings the window back.
-- **New game installed?** Press **Rescan**.
-- **Nothing leaves your PC** except one thing: to find cover art, Game Hub looks up game *names*
-  on the Steam store and loads the pictures from Steam. No account or login is needed.
-- **Closing a launcher** can also close a game you started from it, so Game Hub asks before it does.
-- Your favorites, hidden games, added games and edits are saved in `%APPDATA%\GameHub\library.json`.
-  If something goes wrong, `%APPDATA%\GameHub\gamehub.log` says what happened.
+- **Closing the window** keeps Game Hub in the tray (you can turn that off in Settings; it then closes
+  a few seconds after its window). To quit completely, right-click the tray icon → **Quit Game Hub**.
+  Opening Game Hub again while it's running just brings the window back.
+- **Game Hub never asks for your launcher passwords** and doesn't log in anywhere. Launchers stay signed in
+  on their own, as usual.
+- **What leaves your PC:** to find artwork, Game Hub looks up game *names* on the Steam store and loads
+  pictures from Steam's servers, and from SteamGridDB if you added a key. Nothing else.
+- **Closing a launcher** can also close a game you started from it, so Game Hub asks first.
+- **Where your things are saved:**
+  - Library and settings: `%APPDATA%\GameHub` (or the folder you picked in Settings → Your data),
+    with daily backups in its `backups` folder.
+  - Pictures, the saved game list and the log: `%LOCALAPPDATA%\GameHub`. If something goes wrong,
+    `gamehub.log` there says what happened (Settings → About → Open log).
 
 ### If a game doesn't show up or doesn't start
 
-- Make sure it's fully installed in its launcher, then press **Rescan**.
+- Make sure it's fully installed in its launcher. Game Hub notices new games within about 15 seconds;
+  **Rescan** (the ↻ button) makes it look everywhere again right away.
+- Open the game's ⋯ menu → **Inspect** to see how Game Hub starts it and what it found.
 - Some EA, Battle.net and Rockstar games only open their launcher instead of starting directly.
-  Click Play there once, or right-click the game in Game Hub → **Edit** → **Custom launch** and pick the game's `.exe`.
+  Click Play there once, or open the game in Game Hub → **Edit** → **Start with** and pick the game's `.exe`.
+- Playtime not counted? In **Edit → Advanced**, tell Game Hub which program to look for
+  (for example `GameName.exe`).
 - Still missing? Use **Add game** and pick its `.exe` or shortcut.
 
 ## For developers
 
 ```
 python gamehub.py              # open the app
+python gamehub.py --tray       # start in the tray (what "Start with Windows" uses)
 python gamehub.py --demo       # sample library, nothing is launched
 python gamehub.py --list       # print the games found and exit
 python gamehub.py --self-test  # check everything works, print a JSON report
 python -m unittest discover tests
 ```
 
-`gamehub.py` uses only the Python standard library. It reads each launcher's own records:
-Steam's `libraryfolders.vdf` and app manifests, Epic's `.item` manifests, the Windows registry
-(GOG, Ubisoft, Rockstar), *Apps & features* entries (Battle.net, Riot, EA), Amazon's SQLite
-database and `Get-AppxPackage` (Xbox). It then serves the UI in `web/` on `127.0.0.1`. The local
-server only answers requests to `127.0.0.1`/`localhost` that carry a secret token generated at
-each start, so websites you visit can't control it. The GitHub Actions workflow runs the tests
-and builds and self-tests `GameHub.exe` on Windows on every change.
+Only the Python standard library is used. The code is in `hub/`:
+
+| File | What it does |
+|---|---|
+| `app.py` | Starts everything: command line, logging, the background threads |
+| `stores/` | One file per launcher: finds its games and says how to start them |
+| `scan.py`, `library.py` | Runs the launcher files, merges the results with your edits and stats, notices changes |
+| `tracker.py`, `procs.py` | Playtime: matches running programs to games, ends sessions, closes launchers afterwards |
+| `launch.py` | Starting games and launchers, launch profiles, scripts |
+| `art.py` | Artwork: your pictures → Steam → SteamGridDB, cached on disk |
+| `data.py` | `library.json` and `settings.json`: safe saving, backups, moving the data folder |
+| `server.py` | The local server for the window |
+| `tray.py`, `window.py`, `system.py` | Windows bits: tray icon and hotkey, the app window, Start with Windows |
+| `selftest.py`, `demo.py` | `--self-test` and the `--demo` library |
+
+Each launcher is read from its own records: Steam's `libraryfolders.vdf` and app manifests, Epic's `.item`
+manifests, the Windows registry (GOG, Ubisoft, Rockstar), *Apps & features* entries (Battle.net, Riot, EA),
+Amazon's SQLite database and `Get-AppxPackage` (Xbox). The game list is saved, so the window shows your
+library at once while a fresh scan runs in the background; after that, Game Hub only re-reads a launcher
+when its files change.
+
+The window is a plain HTML/CSS/JS page (`web/`) served on `127.0.0.1`. The server only answers requests
+to `127.0.0.1`/`localhost` that carry a secret token generated at each start, and the page's Content
+Security Policy only allows its own scripts, so websites you visit can't control Game Hub. The GitHub
+Actions workflow runs the tests on Windows, then builds and self-tests `GameHub.exe` on every change.

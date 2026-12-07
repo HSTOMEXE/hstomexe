@@ -9,7 +9,7 @@ if not defined PY goto nopython
 echo Installing PyInstaller...
 %PY% -m pip install --upgrade pyinstaller || goto failed
 echo Building GameHub.exe...
-%PY% -m PyInstaller --noconfirm --clean --onefile --windowed --name GameHub --icon assets\icon.ico --add-data "web;web" gamehub.py || goto failed
+%PY% -m PyInstaller --noconfirm --clean --onefile --windowed --name GameHub --icon assets\icon.ico --add-data "web;web" --add-data "assets;assets" gamehub.py || goto failed
 echo.
 echo  Done! Your app is here: %~dp0dist\GameHub.exe
 echo.

@@ -13,10 +13,18 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import gamehub as gh  # noqa: E402
+from hub import common, launch, registry, scan, selftest  # noqa: E402
+from hub.art import Art, best_steam_match  # noqa: E402
+from hub.data import Settings, Store  # noqa: E402
+from hub.library import Library  # noqa: E402
+from hub.stores import amazon, battlenet, ea, epic, gog, riot, rockstar, steam, ubisoft, xbox  # noqa: E402
 
 
-class FakeRegistry(gh.Registry):
+def offline(url, headers=None):
+    raise OSError("no network in tests")
+
+
+class FakeRegistry(registry.Registry):
     """{'HKLM\\SOFTWARE\\Key': {'Value': data}} with Windows-style case-insensitive lookups."""
 
     def __init__(self, data):
@@ -27,7 +35,7 @@ class FakeRegistry(gh.Registry):
         return dict(hit[1]) if hit else {}
 
     def value(self, root, path, name="", default=None):
-        return gh.pick(self.values(root, path), name, default=default)
+        return common.pick(self.values(root, path), name, default=default)
 
     def subkeys(self, root, path):
         prefix = f"{root}\\{path}\\".lower()
@@ -59,21 +67,21 @@ class TempDirTest(unittest.TestCase):
         env = {k: str(self.tmp / k) for k in ("programdata", "localappdata", "pf", "pf86")}
         for v in env.values():
             os.makedirs(v, exist_ok=True)
-        return gh.ScanContext(reg=reg or FakeRegistry({}), env=env, uninstall=uninstall or [],
+        return scan.ScanContext(reg=reg or FakeRegistry({}), env=env, uninstall=uninstall or [],
                               steam_root=steam_root or None)
 
 
 class VdfTest(unittest.TestCase):
     def test_new_and_old_library_formats(self):
-        new = parse = gh.parse_vdf('"libraryfolders"\n{\n "0" { "path" "C:\\\\Program Files (x86)\\\\Steam" "apps" { "570" "123" } }\n'
+        new = parse = steam.parse_vdf('"libraryfolders"\n{\n "0" { "path" "C:\\\\Program Files (x86)\\\\Steam" "apps" { "570" "123" } }\n'
                                    ' "1" { "path" "D:\\\\SteamLibrary" }\n}')
         self.assertEqual(new["libraryfolders"]["1"]["path"], "D:\\SteamLibrary")
         self.assertEqual(parse["libraryfolders"]["0"]["apps"]["570"], "123")
-        old = gh.parse_vdf('"LibraryFolders"\n{\n\t"TimeNextStatsReport"\t"1"\n\t"1"\t"E:\\\\Games"\n}')
+        old = steam.parse_vdf('"LibraryFolders"\n{\n\t"TimeNextStatsReport"\t"1"\n\t"1"\t"E:\\\\Games"\n}')
         self.assertEqual(old["libraryfolders"]["1"], "E:\\Games")
 
     def test_comments_and_escaped_quotes(self):
-        d = gh.parse_vdf('// header comment\n"AppState" { "name" "Say \\"Hi\\"" "url" "http://x//y" }')
+        d = steam.parse_vdf('// header comment\n"AppState" { "name" "Say \\"Hi\\"" "url" "http://x//y" }')
         self.assertEqual(d["appstate"]["name"], 'Say "Hi"')
         self.assertEqual(d["appstate"]["url"], "http://x//y")
 
@@ -95,7 +103,7 @@ class SteamTest(TempDirTest):
         self.manifest(lib2, 3000, "Still Downloading", flags=1026)  # first download: skip
         self.manifest(root, 228980, "Steamworks Common Redistributables")
         self.manifest(root, 1493710, "Proton Experimental")
-        games = gh.scan_steam(self.ctx(steam_root=str(root)))
+        games = steam.scan(self.ctx(steam_root=str(root)))
         names = sorted(g["name"] for g in games)
         self.assertEqual(names, ["Baldur's Gate 3", "Big Update Pending", "Dota 2"])
         dota = next(g for g in games if g["name"] == "Dota 2")
@@ -117,7 +125,7 @@ class EpicTest(TempDirTest):
         write(mdir / "c.item", json.dumps({**base, "AppName": "UE_5.3", "DisplayName": "Unreal Engine", "AppCategories": ["engines"]}))
         write(mdir / "d.item", json.dumps({**base, "AppName": "Half", "DisplayName": "Half done", "bIsIncompleteInstall": True}))
         write(mdir / "e.item", json.dumps({**base, "AppName": "Gone", "DisplayName": "Deleted by hand", "InstallLocation": str(self.tmp / "nope")}))
-        games = gh.scan_epic(c)
+        games = epic.scan(c)
         self.assertEqual([g["name"] for g in games], ["Fortnite"])
         self.assertEqual(games[0]["launch"]["target"],
                          "com.epicgames.launcher://apps/fn%3A4fe75bbc%3AFortnite?action=launch&silent=true")
@@ -133,14 +141,14 @@ class GogUbisoftTest(TempDirTest):
             r"HKLM\SOFTWARE\WOW6432Node\GOG.com\Games\1207664700": {
                 "gameID": "1207664700", "gameName": "Hearts of Stone", "path": str(witcher), "dependsOn": "1207664663"},
         }
-        games = gh.scan_gog(self.ctx(FakeRegistry(reg)))
+        games = gog.scan(self.ctx(FakeRegistry(reg)))
         self.assertEqual([g["name"] for g in games], ["The Witcher 3: Wild Hunt"])
         self.assertEqual(games[0]["launch"]["target"], exe)   # no Galaxy: start the game directly
 
         galaxy_dir = self.tmp / "GOG Galaxy"
         galaxy = write(galaxy_dir / "GalaxyClient.exe")
         reg[r"HKLM\SOFTWARE\WOW6432Node\GOG.com\GalaxyClient\paths"] = {"client": str(galaxy_dir)}
-        games = gh.scan_gog(self.ctx(FakeRegistry(reg)))
+        games = gog.scan(self.ctx(FakeRegistry(reg)))
         self.assertEqual(games[0]["launch"]["target"], os.path.normpath(galaxy))
         self.assertIn("/command=runGame /gameId=1207664663", games[0]["launch"]["args"])
 
@@ -150,7 +158,7 @@ class GogUbisoftTest(TempDirTest):
         reg = {r"HKLM\SOFTWARE\WOW6432Node\Ubisoft\Launcher\Installs\1803": {"InstallDir": str(d) + "/"},
                r"HKLM\SOFTWARE\WOW6432Node\Ubisoft\Launcher\Installs\9999": {"InstallDir": str(self.tmp / "missing")}}
         uninstall = [{"_key": "Uplay Install 1803", "DisplayName": "Far Cry\u00ae 5"}]
-        games = gh.scan_ubisoft(self.ctx(FakeRegistry(reg), uninstall))
+        games = ubisoft.scan(self.ctx(FakeRegistry(reg), uninstall))
         self.assertEqual([(g["name"], g["launch"]["target"]) for g in games], [("Far Cry 5", "uplay://launch/1803/0")])
 
 
@@ -164,7 +172,7 @@ class UninstallBasedTest(TempDirTest):
              "UninstallString": '"C:\\ProgramData\\Battle.net\\Agent\\Blizzard Uninstaller.exe" --uid=wow_classic_era'},
             {"_key": "Battle.net", "DisplayName": "Battle.net", "UninstallString": '"C:\\x\\Battle.net\\Uninstall.exe" --uid=battle.net'},
         ]
-        games = {g["name"]: g for g in gh.scan_battlenet(self.ctx(uninstall=uninstall))}
+        games = {g["name"]: g for g in battlenet.scan(self.ctx(uninstall=uninstall))}
         self.assertEqual(set(games), {"Overwatch", "World of Warcraft Classic"})
         self.assertEqual(games["Overwatch"]["launch"], {"type": "exe", "target": os.path.normpath(bnet), "args": '--exec="launch Pro"'})
         self.assertEqual(games["World of Warcraft Classic"]["launch"], {"type": "launcher", "target": "battlenet"})
@@ -179,7 +187,7 @@ class UninstallBasedTest(TempDirTest):
             {"_key": "Riot Game league_of_legends.live", "DisplayName": "League of Legends"},
             {"_key": "Riot Client", "DisplayName": "Riot Client"},
         ]
-        games = {g["id"]: g for g in gh.scan_riot(self.ctx(uninstall=uninstall))}
+        games = {g["id"]: g for g in riot.scan(self.ctx(uninstall=uninstall))}
         self.assertEqual(set(games), {"riot:valorant.live", "riot:league_of_legends.live"})
         self.assertEqual(games["riot:valorant.live"]["launch"]["args"], "--launch-product=valorant --launch-patchline=live")
 
@@ -195,7 +203,7 @@ class UninstallBasedTest(TempDirTest):
             {"_key": "launcher", "DisplayName": "Rockstar Games Launcher", "InstallLocation": str(launcher_dir),
              "UninstallString": '"C:\\Program Files\\Rockstar Games\\Launcher\\uninstall.exe" -uninstall=launcher'},
         ]
-        games = gh.scan_rockstar(self.ctx(reg, uninstall))
+        games = rockstar.scan(self.ctx(reg, uninstall))
         self.assertEqual([g["name"] for g in games], ["Red Dead Redemption 2"])
         self.assertEqual(games[0]["launch"]["args"], f'-launchTitleInFolder "{rdr2}"')
 
@@ -221,7 +229,7 @@ class UninstallBasedTest(TempDirTest):
              "UninstallString": '"C:\\Program Files\\Common Files\\EAInstaller\\The Sims 4\\Cleanup.exe" uninstall_game -autologging'},
             {"_key": "Notepad++", "DisplayName": "Notepad++", "InstallLocation": str(self.tmp)},
         ]
-        games = {g["name"]: g for g in gh.scan_ea(self.ctx(reg, uninstall))}
+        games = {g["name"]: g for g in ea.scan(self.ctx(reg, uninstall))}
         self.assertEqual(set(games), {"Apex Legends", "Battlefield 2042", "The Sims 4"})
         self.assertEqual(games["Apex Legends"]["launch"]["target"], "origin2://game/launch?offerIds=Origin.OFR.50.0002694")
         self.assertEqual(games["Battlefield 2042"]["launch"], {"type": "exe", "target": os.path.normpath(exe), "args": ""})
@@ -240,7 +248,7 @@ class AmazonTest(TempDirTest):
             ("amzn1.adg.product.bbb", "Not Installed", "", 0)])
         con.commit()
         con.close()
-        games = gh.scan_amazon(c)
+        games = amazon.scan(c)
         self.assertEqual([(g["name"], g["launch"]["target"]) for g in games],
                          [("Fallout 76", "amazon-games://play/amzn1.adg.product.aaa")])
 
@@ -258,8 +266,8 @@ class ScanAllTest(TempDirTest):
         def boom(_ctx):
             raise RuntimeError("corrupt file")
 
-        with mock.patch.object(gh, "SCANNERS", gh.SCANNERS[:-1] + [("xbox", boom)]):
-            res = gh.scan_all(ctx)
+        with mock.patch.object(xbox, "scan", boom):
+            res = scan.scan_all(ctx)
         self.assertEqual([g["id"] for g in res["games"]], ["steam:552520"])
         self.assertTrue(res["launchers"]["steam"]["installed"])
         self.assertEqual(len(res["errors"]), 1)
@@ -268,7 +276,7 @@ class ScanAllTest(TempDirTest):
 
 class LaunchTargetTest(unittest.TestCase):
     def test_classify(self):
-        f = gh.launch_from_target
+        f = launch.launch_from_target
         self.assertEqual(f(r"C:\Games\x\game.exe"), {"type": "exe", "target": r"C:\Games\x\game.exe", "args": ""})
         self.assertEqual(f(r'"C:\My Games\x\game.exe" -windowed'),
                          {"type": "exe", "target": r"C:\My Games\x\game.exe", "args": "-windowed"})
@@ -281,13 +289,15 @@ class LaunchTargetTest(unittest.TestCase):
     def test_cover_matching(self):
         items = [{"type": "app", "id": 2357570, "name": "Overwatch\u00ae 2"},
                  {"type": "app", "id": 1, "name": "Overwatch Soundtrack"}]
-        self.assertEqual(gh.best_steam_match("Overwatch 2", items), 2357570)
-        self.assertIsNone(gh.best_steam_match("League of Legends", [{"type": "app", "id": 5, "name": "Legends of Runeterra"}]))
+        self.assertEqual(best_steam_match("Overwatch 2", items), 2357570)
+        self.assertIsNone(best_steam_match("League of Legends", [{"type": "app", "id": 5, "name": "Legends of Runeterra"}]))
 
 
 class LibraryTest(TempDirTest):
     def library(self):
-        lib = gh.Library(gh.Store(self.tmp / "library.json"), demo=True)
+        settings = Settings(None)
+        lib = Library(Store(self.tmp / "library.json"), settings, cache=self.tmp, demo=True,
+                      art=Art(self.tmp / "art", settings, fetch=offline))
         lib.scan()
         return lib
 
@@ -304,19 +314,19 @@ class LibraryTest(TempDirTest):
         games = {g["id"]: g for g in lib2.snapshot()["games"]}
         self.assertTrue(games["steam:570"]["favorite"])
         self.assertEqual(games[added["id"]]["name"], "My Game")
-        self.assertEqual(games[added["id"]]["cover"], "https://example.com/c.jpg")
+        self.assertEqual(games[added["id"]]["edits"]["cover"], "https://example.com/c.jpg")
         lib2.remove_custom(added["id"])
         self.assertNotIn(added["id"], {g["id"] for g in lib2.snapshot()["games"]})
 
     def test_rejects_bad_input(self):
         lib = self.library()
-        with self.assertRaises(gh.HubError):
+        with self.assertRaises(common.HubError):
             lib.add_custom("x", str(self.tmp / "missing.exe"))
-        with self.assertRaises(gh.HubError):
+        with self.assertRaises(common.HubError):
             lib.edit("steam:570", cover=str(self.tmp / "missing.png"))
-        with self.assertRaises(gh.HubError):
+        with self.assertRaises(common.HubError):
             lib.launch("steam:999999")
-        with self.assertRaises(gh.HubError):
+        with self.assertRaises(common.HubError):
             lib.remove_custom("steam:570")
 
     def test_launch_records_stats(self):
@@ -328,7 +338,7 @@ class LibraryTest(TempDirTest):
 
 class ServerTest(unittest.TestCase):
     def test_roundtrip_and_security_checks(self):
-        result = gh.server_roundtrip()
+        result = selftest.server_roundtrip()
         self.assertGreater(result["games"], 5)
 
 

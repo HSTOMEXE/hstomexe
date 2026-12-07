@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="{{THEME}}" data-platform="{{PLATFORM}}" style="{{ACCENT_STYLE}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,13 +23,23 @@
       <span id="demo-badge" class="demo" hidden>Demo</span>
     </div>
     <nav class="nav" id="nav-library" aria-label="Library"></nav>
+    <div id="now-playing" class="now" hidden>
+      <div class="nav-heading">Now playing</div>
+      <div id="now-list"></div>
+    </div>
     <div class="nav-heading">Launchers</div>
     <nav class="nav" id="nav-launchers" aria-label="Launchers"></nav>
-    <button class="manage" id="btn-manage" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
-      <span>Manage launchers</span>
-      <span class="live-count" id="live-count" hidden></span>
-    </button>
+    <div class="side-foot">
+      <button class="side-btn" id="btn-manage" type="button" title="Manage launchers">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
+        <span class="label">Launchers</span>
+        <span class="live-count" id="live-count" hidden></span>
+      </button>
+      <button class="side-btn" id="btn-settings" type="button" title="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        <span class="label">Settings</span>
+      </button>
+    </div>
   </aside>
 
   <main class="main">
@@ -43,17 +53,19 @@
         <select id="sort" aria-label="Sort games">
           <option value="name">A&ndash;Z</option>
           <option value="recent">Recently played</option>
-          <option value="plays">Most played</option>
+          <option value="playtime">Most played</option>
           <option value="launcher">By launcher</option>
         </select>
+        <div class="seg" role="group" aria-label="Layout">
+          <button type="button" data-layout="grid" title="Covers" aria-label="Covers"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg></button>
+          <button type="button" data-layout="list" title="List" aria-label="List"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" class="f"/><circle cx="4.5" cy="12" r="1" class="f"/><circle cx="4.5" cy="18" r="1" class="f"/></svg></button>
+        </div>
         <input id="size" type="range" min="130" max="250" step="10" aria-label="Card size" title="Card size">
-        <button class="btn ghost" id="btn-random" type="button" title="Pick a random game">
+        <button class="btn ghost icon-only" id="btn-random" type="button" title="Surprise me: pick a random game" aria-label="Surprise me">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" class="f"/><circle cx="15.5" cy="15.5" r="1.2" class="f"/><circle cx="12" cy="12" r="1.2" class="f"/></svg>
-          <span>Surprise me</span>
         </button>
-        <button class="btn ghost" id="btn-rescan" type="button" title="Look for new games">
+        <button class="btn ghost icon-only" id="btn-rescan" type="button" title="Look for new games now" aria-label="Rescan">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
-          <span>Rescan</span>
         </button>
         <button class="btn primary" id="btn-add" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -63,20 +75,36 @@
     </header>
 
     <div class="content" id="content">
-      <section id="view-games">
+      <section id="view-games" class="page">
         <div class="view-head">
           <h1 id="view-title">All games</h1>
           <span id="view-count" class="count"></span>
+          <span id="scanning" class="scanning" hidden><span class="spinner sm"></span>Checking for new games&hellip;</span>
         </div>
         <div id="recent" class="recent" hidden>
-          <h2>Jump back in</h2>
+          <h2 class="sub-h">Jump back in</h2>
           <div class="recent-row" id="recent-row"></div>
         </div>
         <div id="grid" class="grid" role="list"></div>
+        <div id="list-wrap" hidden>
+          <table class="list" id="list">
+            <thead><tr>
+              <th class="c-art"></th>
+              <th><button type="button" data-sort="name">Name</button></th>
+              <th class="c-l"><button type="button" data-sort="launcher">Launcher</button></th>
+              <th class="c-n"><button type="button" data-sort="playtime">Playtime</button></th>
+              <th class="c-d"><button type="button" data-sort="recent">Last played</button></th>
+              <th class="c-act"></th>
+            </tr></thead>
+            <tbody id="list-body"></tbody>
+          </table>
+        </div>
         <div id="empty" class="empty" hidden></div>
       </section>
 
-      <section id="view-launchers" hidden>
+      <section id="view-detail" class="page detail" hidden></section>
+
+      <section id="view-launchers" class="page" hidden>
         <div class="view-head">
           <h1>Launchers</h1>
           <span id="launch-count" class="count"></span>
@@ -85,7 +113,7 @@
             <span>Close all running</span>
           </button>
         </div>
-        <p class="hint">Open or close any launcher from here. Closing a launcher can also close a game you started from it.</p>
+        <p class="hint" id="launchers-hint">Open or close any launcher from here. Closing a launcher can also close a game you started from it.</p>
         <div class="lgrid" id="lgrid"></div>
         <div id="missing-wrap">
           <h2 class="sub-h">Not found on this PC</h2>
@@ -94,9 +122,11 @@
         <div class="errors" id="scan-errors" hidden></div>
       </section>
 
+      <section id="view-settings" class="page settings" hidden></section>
+
       <div id="loading" class="loading" hidden>
         <div class="spinner"></div>
-        <p>Scanning your launchers&hellip;</p>
+        <p>Looking for your games&hellip;</p>
       </div>
     </div>
   </main>
@@ -131,32 +161,64 @@
   </form>
 </dialog>
 
-<dialog id="dlg-edit" class="dlg">
+<dialog id="dlg-edit" class="dlg wide">
   <form id="form-edit" novalidate>
-    <h2>Edit game</h2>
+    <h2>Edit <span id="edit-title"></span></h2>
     <div class="field">
       <label for="edit-name">Name</label>
       <input id="edit-name" name="name" required>
     </div>
-    <div class="field">
-      <label for="edit-cover">Cover image <em>(optional)</em></label>
-      <div class="row">
-        <input id="edit-cover" name="cover" placeholder="https://&hellip; or C:\Pictures\cover.jpg">
-        <button type="button" class="btn win-only" data-browse="image" data-target="cover">Browse&hellip;</button>
+
+    <fieldset class="group">
+      <legend>Artwork <em>leave empty for automatic art</em></legend>
+      <div class="art-fields">
+        <div class="field"><label for="edit-cover">Cover <em>tall, 2:3</em></label>
+          <div class="row"><input id="edit-cover" name="cover" placeholder="https://&hellip; or C:\Pictures\cover.jpg"><button type="button" class="btn win-only" data-browse="image" data-target="cover">Browse&hellip;</button></div></div>
+        <div class="field"><label for="edit-hero">Background <em>wide, 16:9 or wider</em></label>
+          <div class="row"><input id="edit-hero" name="hero" placeholder="Automatic"><button type="button" class="btn win-only" data-browse="image" data-target="hero">Browse&hellip;</button></div></div>
+        <div class="field"><label for="edit-logo">Logo <em>transparent PNG</em></label>
+          <div class="row"><input id="edit-logo" name="logo" placeholder="Automatic"><button type="button" class="btn win-only" data-browse="image" data-target="logo">Browse&hellip;</button></div></div>
+        <div class="field"><label for="edit-icon">Icon <em>square</em></label>
+          <div class="row"><input id="edit-icon" name="icon" placeholder="Uses the cover"><button type="button" class="btn win-only" data-browse="image" data-target="icon">Browse&hellip;</button></div></div>
       </div>
-      <small>Leave empty to use automatic art. Tall images (2:3) look best.</small>
-    </div>
+    </fieldset>
+
     <div class="field">
-      <label for="edit-launch">Custom launch <em>(optional)</em></label>
+      <label for="edit-launch">Start with <em>(optional)</em></label>
       <div class="row">
         <input id="edit-launch" name="launch" placeholder="Leave empty to start it through its launcher">
         <button type="button" class="btn win-only" data-browse="game" data-target="launch">Browse&hellip;</button>
       </div>
+      <small>Usually: <code id="edit-via"></code></small>
     </div>
-    <dl class="info">
-      <dt>Starts with</dt><dd><code id="edit-via"></code></dd>
-      <dt>Folder</dt><dd><code id="edit-dir"></code></dd>
-    </dl>
+
+    <fieldset class="group">
+      <legend>Launch profiles <em>extra ways to start it, shown next to Play</em></legend>
+      <div id="profiles"></div>
+      <button type="button" class="btn sm ghost" id="btn-add-profile">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add profile</span>
+      </button>
+      <small>Type extra options like <code>-dx11 -novid</code> (works for Steam games and .exe launches), or a full command.</small>
+    </fieldset>
+
+    <details class="group adv">
+      <summary>Advanced: playtime detection and scripts</summary>
+      <div class="field">
+        <label for="edit-track">Detect playing by <em>(optional)</em></label>
+        <input id="edit-track" name="track" placeholder="Automatic: any program in the game's folder">
+        <small>A program name like <code>javaw.exe</code>, or a folder.</small>
+      </div>
+      <div class="field">
+        <label for="edit-before">Before it starts, run <em>(optional)</em></label>
+        <div class="row"><input id="edit-before" name="before" placeholder="e.g. C:\Tools\hdr-on.bat"><button type="button" class="btn win-only" data-browse="script" data-target="before">Browse&hellip;</button></div>
+      </div>
+      <div class="field">
+        <label for="edit-after">After you stop playing, run <em>(optional)</em></label>
+        <div class="row"><input id="edit-after" name="after" placeholder="e.g. C:\Tools\hdr-off.bat"><button type="button" class="btn win-only" data-browse="script" data-target="after">Browse&hellip;</button></div>
+      </div>
+    </details>
+
+    <dl class="info"><dt>Folder</dt><dd><code id="edit-dir"></code></dd></dl>
     <p class="form-error" hidden></p>
     <div class="actions">
       <button type="button" class="btn ghost" data-close>Cancel</button>
@@ -169,11 +231,20 @@
   <form method="dialog">
     <h2 id="confirm-title"></h2>
     <p class="muted" id="confirm-text"></p>
-    <div class="actions">
-      <button value="cancel" class="btn ghost">Cancel</button>
-      <button value="ok" class="btn danger" id="confirm-ok"></button>
-    </div>
+    <div class="actions" id="confirm-actions"></div>
   </form>
+</dialog>
+
+<dialog id="dlg-inspect" class="dlg wide">
+  <div class="inspect">
+    <h2>Inspect: <span id="inspect-title"></span></h2>
+    <p class="muted">What Game Hub knows about this game. Useful when something doesn't start or playtime isn't counted.</p>
+    <div id="inspect-body" class="inspect-body"></div>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="inspect-copy">Copy details</button>
+      <button type="button" class="btn primary" data-close>Close</button>
+    </div>
+  </div>
 </dialog>
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
