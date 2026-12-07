@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="hub-token" content="{{TOKEN}}">
+<meta name="referrer" content="no-referrer">
+<title>Game Hub</title>
+<link rel="icon" href="/static/icon.png">
+<link rel="stylesheet" href="/static/style.css?v={{VERSION}}">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9b7bff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+        <rect width="32" height="32" rx="9" fill="url(#lg)"/>
+        <path d="M13 10.2v11.6a.9.9 0 0 0 1.37.77l9.2-5.8a.9.9 0 0 0 0-1.54l-9.2-5.8A.9.9 0 0 0 13 10.2z" fill="#fff"/>
+        <circle cx="8" cy="9" r="1.6" fill="#fff" opacity=".85"/><circle cx="8" cy="23" r="1.6" fill="#fff" opacity=".85"/>
+      </svg>
+      <span>Game Hub</span>
+      <span id="demo-badge" class="demo" hidden>Demo</span>
+    </div>
+    <nav class="nav" id="nav-library" aria-label="Library"></nav>
+    <div class="nav-heading">Launchers</div>
+    <nav class="nav" id="nav-launchers" aria-label="Launchers"></nav>
+    <button class="manage" id="btn-manage" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
+      <span>Manage launchers</span>
+      <span class="live-count" id="live-count" hidden></span>
+    </button>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Search your games" autocomplete="off" spellcheck="false" aria-label="Search your games">
+        <kbd title="Press / to search">/</kbd>
+      </label>
+      <div class="tools">
+        <select id="sort" aria-label="Sort games">
+          <option value="name">A&ndash;Z</option>
+          <option value="recent">Recently played</option>
+          <option value="plays">Most played</option>
+          <option value="launcher">By launcher</option>
+        </select>
+        <input id="size" type="range" min="130" max="250" step="10" aria-label="Card size" title="Card size">
+        <button class="btn ghost" id="btn-random" type="button" title="Pick a random game">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" class="f"/><circle cx="15.5" cy="15.5" r="1.2" class="f"/><circle cx="12" cy="12" r="1.2" class="f"/></svg>
+          <span>Surprise me</span>
+        </button>
+        <button class="btn ghost" id="btn-rescan" type="button" title="Look for new games">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          <span>Rescan</span>
+        </button>
+        <button class="btn primary" id="btn-add" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Add game</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="content" id="content">
+      <section id="view-games">
+        <div class="view-head">
+          <h1 id="view-title">All games</h1>
+          <span id="view-count" class="count"></span>
+        </div>
+        <div id="recent" class="recent" hidden>
+          <h2>Jump back in</h2>
+          <div class="recent-row" id="recent-row"></div>
+        </div>
+        <div id="grid" class="grid" role="list"></div>
+        <div id="empty" class="empty" hidden></div>
+      </section>
+
+      <section id="view-launchers" hidden>
+        <div class="view-head">
+          <h1>Launchers</h1>
+          <span id="launch-count" class="count"></span>
+          <button class="btn danger" id="btn-close-all" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
+            <span>Close all running</span>
+          </button>
+        </div>
+        <p class="hint">Open or close any launcher from here. Closing a launcher can also close a game you started from it.</p>
+        <div class="lgrid" id="lgrid"></div>
+        <div id="missing-wrap">
+          <h2 class="sub-h">Not found on this PC</h2>
+          <div class="lgrid" id="lgrid-missing"></div>
+        </div>
+        <div class="errors" id="scan-errors" hidden></div>
+      </section>
+
+      <div id="loading" class="loading" hidden>
+        <div class="spinner"></div>
+        <p>Scanning your launchers&hellip;</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="menu" class="menu" role="menu" hidden></div>
+
+<dialog id="dlg-add" class="dlg">
+  <form id="form-add" novalidate>
+    <h2>Add a game</h2>
+    <p class="muted">For anything Game Hub didn't find by itself: a game's <code>.exe</code>, a shortcut, or a link like <code>steam://rungameid/570</code>.</p>
+    <div class="field">
+      <label for="add-target">Game file, shortcut or link</label>
+      <div class="row">
+        <input id="add-target" name="target" placeholder="C:\Games\My Game\game.exe" required>
+        <button type="button" class="btn win-only" data-browse="game" data-target="target">Browse&hellip;</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="add-name">Name <em>(optional)</em></label>
+      <input id="add-name" name="name" placeholder="Taken from the file name if empty">
+    </div>
+    <div class="field">
+      <label for="add-args">Launch options <em>(optional)</em></label>
+      <input id="add-args" name="args" placeholder="-windowed -novid">
+    </div>
+    <p class="form-error" hidden></p>
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary">Add game</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-edit" class="dlg">
+  <form id="form-edit" novalidate>
+    <h2>Edit game</h2>
+    <div class="field">
+      <label for="edit-name">Name</label>
+      <input id="edit-name" name="name" required>
+    </div>
+    <div class="field">
+      <label for="edit-cover">Cover image <em>(optional)</em></label>
+      <div class="row">
+        <input id="edit-cover" name="cover" placeholder="https://&hellip; or C:\Pictures\cover.jpg">
+        <button type="button" class="btn win-only" data-browse="image" data-target="cover">Browse&hellip;</button>
+      </div>
+      <small>Leave empty to use automatic art. Tall images (2:3) look best.</small>
+    </div>
+    <div class="field">
+      <label for="edit-launch">Custom launch <em>(optional)</em></label>
+      <div class="row">
+        <input id="edit-launch" name="launch" placeholder="Leave empty to start it through its launcher">
+        <button type="button" class="btn win-only" data-browse="game" data-target="launch">Browse&hellip;</button>
+      </div>
+    </div>
+    <dl class="info">
+      <dt>Starts with</dt><dd><code id="edit-via"></code></dd>
+      <dt>Folder</dt><dd><code id="edit-dir"></code></dd>
+    </dl>
+    <p class="form-error" hidden></p>
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-confirm" class="dlg small">
+  <form method="dialog">
+    <h2 id="confirm-title"></h2>
+    <p class="muted" id="confirm-text"></p>
+    <div class="actions">
+      <button value="cancel" class="btn ghost">Cancel</button>
+      <button value="ok" class="btn danger" id="confirm-ok"></button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<div id="gone" class="gone" hidden>
+  <div>
+    <h2>Game Hub has stopped</h2>
+    <p>Close this window and open Game Hub again.</p>
+  </div>
+</div>
+
+<script src="/static/app.js?v={{VERSION}}"></script>
+</body>
+</html>
