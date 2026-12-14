@@ -214,6 +214,8 @@ class GameInfoTest(Base):
         lib.set_wallpaper(gid, 3)
         self.assertEqual(lib.game_meta(gid)["wallpaper"], "shot:3")
         self.assertIn("<svg", lib.demo_svg(gid, "hero"))
+        lib.settings.update({"game_info": False})                           # the switch works in the demo too
+        self.assertEqual(lib.game_meta(gid)["status"], "off")
 
 
 ME = "76561198000000002"

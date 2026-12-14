@@ -457,12 +457,14 @@ class Library:
     # ------------------------------------------------------------------
     # Artwork
     # ------------------------------------------------------------------
-    def art_file(self, gid, kind) -> str | None:
+    def art_file(self, gid, kind, auto: bool = False) -> str | None:
+        """The picture to show; auto=True skips the user's own choice (for the "Default" wallpaper tile)."""
         try:
             g = self.get(gid)
         except HubError:
             return None
-        path, _src = self.art.resolve(g, kind, self.display_name(g), self.steam_root, self.override(gid).get(kind))
+        override = None if auto else self.override(gid).get(kind)
+        path, _src = self.art.resolve(g, kind, self.display_name(g), self.steam_root, override)
         return path
 
     def demo_svg(self, gid, kind) -> str | None:
@@ -486,11 +488,11 @@ class Library:
     def game_meta(self, gid) -> dict:
         g = self.get(gid)
         name = self.display_name(g)
-        if self.demo:
+        if self.demo and self.settings.get("game_info"):
             from .demo import demo_meta
             info = demo_meta(gid, name)
         else:
-            info = self.meta.get(g, name)
+            info = self.meta.get(g, name)          # also says "off" when game info is turned off
         out = {k: v for k, v in info.items() if k not in ("shots", "fetched")}
         out["shots"] = len(info.get("shots") or [])
         out["wallpaper"] = self._wallpaper_choice(gid, info)

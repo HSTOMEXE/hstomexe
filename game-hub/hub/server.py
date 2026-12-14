@@ -369,10 +369,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._svg(demo_avatar(sid))
             url = self.server.hub.friends.avatar_url(sid)
             return self._image(lib.art.remote(f"avatar|{sid}", url)[0] if url else None)
-        svg = lib.demo_svg(q("id"), kind)
+        auto = q("auto") == "1"
+        svg = None if auto else lib.demo_svg(q("id"), kind)
         if svg:
             return self._svg(svg)
-        found = lib.art_file(q("id"), kind)
+        found = lib.art_file(q("id"), kind, auto)
         if not found and lib.demo and kind == "hero":
             from .demo import demo_shot_svg
             return self._svg(demo_shot_svg(q("id"), 0))

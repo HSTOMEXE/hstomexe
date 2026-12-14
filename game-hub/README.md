@@ -2,8 +2,8 @@
 
 **One app for every game launcher on your PC.** Game Hub finds the games you have
 installed in all your launchers, shows them in one library, and starts any of them
-with one click. It counts your playtime, waits in the tray so it opens instantly, and
-can close the launchers for you when you're done playing.
+with one click. It counts your playtime, shows which of your Steam friends are playing what,
+waits in the tray so it opens instantly, and can close the launchers for you when you're done playing.
 
 | Launcher | Finds your games | Starts them through |
 |---|---|---|
@@ -24,6 +24,10 @@ The plan behind the app, and ideas for later, are in [ROADMAP.md](ROADMAP.md).
 ## What you can do
 
 **Play**
+- **Home is the game you're playing** (or played last), full screen: its artwork fills the window,
+  with a big **Play** button, **Favorite**, and what it is (store, genres, your playtime).
+- **Switch games from the top bar**: round icons of what you play lately. Click one and the artwork fades
+  over to that game.
 - **One click to play**: hover a game and press ▶, or type a few letters in search and press <kbd>Enter</kbd>.
 - **"Starting…" shows at once**, and the game gets a green *Playing* badge as soon as it's running.
 - **Launch profiles**: give a game extra ways to start, like *Windowed* (`-windowed`) or a mod loader.
@@ -31,14 +35,28 @@ The plan behind the app, and ideas for later, are in [ROADMAP.md](ROADMAP.md).
 - **GOG games can start directly**, skipping GOG Galaxy, from the same Play menu.
 
 **Your library**
-- **Jump back in**: your latest games at the top, the one you're playing first.
-- **Favorites** ⭐, **Recently played**, a list per launcher, and **Hidden** for DLC, tools and test servers.
-- **Grid or list view**, a size slider for the covers, and sorting A–Z, by recently played,
+- **Posters for every game**, with the store in the corner and a ⭐ for favorites. One row of buttons
+  shows each launcher with how many games it has: click one to see just those (they glide into place).
+- **Show**: all games, **Favorites**, **Recently played**, **Friends are playing**, and **Hidden** for DLC,
+  tools and test servers.
+- **Grid or list view**, a size slider for the posters, and sorting A–Z, by recently played,
   by most played, or by launcher.
-- **A page for every game**: big artwork, playtime, last played, recent sessions, and where it's installed.
-  The page takes its colors from the game's cover.
+- **A page for every game**: scroll down from the artwork for **About** (the game's description),
+  **Details** (developer, publisher, genre, release date, rating, your playtime), **Screenshots**
+  (click one to see it big), your recent sessions, and where it's installed. A small bar with Play
+  follows you down the page.
+- **Customize wallpaper**: use one of the game's screenshots, or any picture of your own, as the
+  game's background. *Default* goes back to the usual one.
 - **Surprise me** picks a random game when you can't decide.
 - **New games appear by themselves**: Game Hub notices when a launcher installs or removes a game.
+
+**Steam friends**
+- **Who's online, in a bar on the right**: your friends' profile pictures, the ones playing first,
+  with a small picture of the game they're in.
+- **On your games**: a game a friend is playing shows their picture on its poster and on its page
+  ("Nyx and Kairo are playing now"). *Show → Friends are playing* lists just those games.
+- Click a friend to open the game they're playing, or their Steam profile if you don't have it.
+- Needs a free Steam Web API key (see below). Game Hub only reads what your friends' profiles show publicly.
 
 **Playtime**
 - Counted automatically, **even for games you start from Steam or a desktop shortcut**.
@@ -83,9 +101,10 @@ The plan behind the app, and ideas for later, are in [ROADMAP.md](ROADMAP.md).
 |---|---|
 | <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>F</kbd> | Search |
 | <kbd>Enter</kbd> in search | Play the first result |
-| Arrow keys | Move between games |
+| Arrow keys | Move around |
 | <kbd>Enter</kbd> on a game | Open its page |
 | <kbd>Space</kbd> on a game | Play it |
+| <kbd>[</kbd> / <kbd>]</kbd> | Previous / next game (on a game's page) or launcher (in the library) |
 | <kbd>Esc</kbd> or <kbd>Backspace</kbd> | Back |
 | Right-click a game | More options |
 
@@ -96,7 +115,7 @@ The plan behind the app, and ideas for later, are in [ROADMAP.md](ROADMAP.md).
 | **B** | Back |
 | **X** | Play the selected game |
 | **Y** | Favorite |
-| **LB / RB** | Previous / next list (All games, Favorites, Recently played, each launcher) |
+| **LB / RB** | Previous / next game (on a game's page) or launcher (in the library) |
 | **Menu** (☰) | The selected game's options |
 | **View** (⧉) | Search |
 
@@ -129,6 +148,18 @@ To make your own `GameHub.exe`, double-click **`build_exe.bat`**; it ends up in 
 
 The key stays in Game Hub's settings on your PC. Never paste it into a chat or send it to anyone.
 
+### Optional: see your Steam friends
+
+1. Open [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) and sign in to Steam.
+   For *Domain Name* type anything, like `localhost`, tick the box and click **Register**.
+2. Copy the key and paste it into Game Hub: **Settings → Steam friends → Steam Web API key → Save**.
+3. Game Hub uses the Steam account last signed in on this PC. For another one, paste its profile link
+   under **Your Steam profile**.
+4. Steam only shares a friends list that is **public**: in Steam, *Edit Profile → Privacy Settings →
+   Friends List → Public*. Settings → Steam friends → **Status** says if something's missing.
+
+Like the SteamGridDB key, this key stays on your PC: don't paste it into a chat or send it to anyone.
+
 ## Good to know
 
 - **Windows 10/11.** The window opens in Microsoft Edge's app mode (Edge comes with Windows), so it
@@ -138,8 +169,11 @@ The key stays in Game Hub's settings on your PC. Never paste it into a chat or s
   Opening Game Hub again while it's running just brings the window back.
 - **Game Hub never asks for your launcher passwords** and doesn't log in anywhere. Launchers stay signed in
   on their own, as usual.
-- **What leaves your PC:** to find artwork, Game Hub looks up game *names* on the Steam store and loads
-  pictures from Steam's servers, and from SteamGridDB if you added a key. Nothing else.
+- **What leaves your PC:** to find artwork and game info, Game Hub looks up game *names* on the Steam store
+  and loads pictures, descriptions and screenshots from Steam's servers, and pictures from SteamGridDB if
+  you added a key. With a Steam Web API key, it asks Steam for your friends list and who's playing what,
+  about once a minute while the window is open. Nothing else. *Game info from the Steam store* and
+  *Show your Steam friends* can be switched off in Settings.
 - **Closing a launcher** can also close a game you started from it, so Game Hub asks first.
 - **Where your things are saved:**
   - Library and settings: `%APPDATA%\GameHub` (or the folder you picked in Settings → Your data),
@@ -179,6 +213,8 @@ Only the Python standard library is used. The code is in `hub/`:
 | `tracker.py`, `procs.py` | Playtime: matches running programs to games, ends sessions, closes launchers afterwards |
 | `launch.py` | Starting games and launchers, launch profiles, scripts |
 | `art.py` | Artwork: your pictures → Steam → SteamGridDB, cached on disk |
+| `meta.py` | Game info from the Steam store: description, details, screenshots (kept for a month) |
+| `friends.py` | Steam friends through the Steam Web API: who's online and what they're playing |
 | `data.py` | `library.json` and `settings.json`: safe saving, backups, moving the data folder |
 | `server.py` | The local server for the window |
 | `tray.py`, `window.py`, `system.py` | Windows bits: tray icon and hotkey, the app window, Start with Windows |

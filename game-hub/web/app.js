@@ -1,22 +1,23 @@
 'use strict';
 
-/* Game Hub 2: the window. It talks only to Game Hub's own local server, with this window's secret token. */
+/* Game Hub 3: the window. It talks only to Game Hub's own local server, with this window's secret token. */
 
 const TOKEN = document.querySelector('meta[name="hub-token"]').content;
 const CID = Math.random().toString(36).slice(2) + Date.now().toString(36);
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const root = document.documentElement;
+const body = document.body;
 const content = $('#content');
 const searchBox = $('#search');
+const backdropEl = $('#backdrop');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const I = {
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
   playO: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
   star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.3 2.65 5.4 5.95.86-4.3 4.2 1.01 5.93L12 16.9l-5.31 2.79 1.01-5.93-4.3-4.2 5.95-.86z"/></svg>',
   more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="5.5" cy="12" r="1.9"/><circle class="f" cx="12" cy="12" r="1.9"/><circle class="f" cx="18.5" cy="12" r="1.9"/></svg>',
-  grid: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>',
-  clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12C3.5 9.5 7 5 12 5s8.5 4.5 9.5 7c-1 2.5-4.5 7-9.5 7s-8.5-4.5-9.5-7z"/><circle cx="12" cy="12" r="3"/></svg>',
   eyeOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.2A9.6 9.6 0 0 1 12 5c5 0 8.5 4.5 9.5 7-.4 1-1.2 2.3-2.3 3.5M6.6 6.7C4.6 8 3.2 10 2.5 12c1 2.5 4.5 7 9.5 7 1.8 0 3.4-.6 4.8-1.4"/><path d="M9.9 10a3 3 0 0 0 4.1 4.1"/></svg>',
   pencil: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
@@ -25,41 +26,53 @@ const I = {
   info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle class="f" cx="12" cy="7.8" r="1.1"/></svg>',
   doc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3.5H6.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V9z"/><path d="M14 3.5V9h5.5"/><path d="M8.5 13h7M8.5 16.5h4.5"/></svg>',
   image: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 16-4.5-4.5L7 19.5"/></svg>',
-  back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
   chev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+  chevR: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
   sliders: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
   x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  refresh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
+  user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5"/><circle class="f" cx="12" cy="17" r="1"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg>',
+  ext: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5h5.5V10M19.5 4.5 11 13M18 14v4a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 18V8a1.5 1.5 0 0 1 1.5-1.5h4"/></svg>',
 };
 
 const PILL = { epic: 'Epic', gog: 'GOG', riot: 'Riot', ubisoft: 'Ubisoft', rockstar: 'Rockstar', amazon: 'Amazon', ea: 'EA', battlenet: 'Battle.net', custom: 'Added by you' };
-const VIEW_TITLES = { all: 'All games', favorites: 'Favorites', recent: 'Recently played', hidden: 'Hidden games' };
 const ACCENTS = [['', 'Violet'], ['#3b82f6', 'Blue'], ['#06b6d4', 'Cyan'], ['#22c55e', 'Green'], ['#f59e0b', 'Amber'], ['#f43f5e', 'Rose'], ['#ec4899', 'Pink']];
-const THEMES = [['midnight', 'Midnight', '#0a0c11', '#1c2230'], ['oled', 'OLED black', '#000000', '#18181b'], ['slate', 'Slate', '#1a1e26', '#303745']];
+const THEMES = [['midnight', 'Midnight', '#0d0e12', '#1c1f26'], ['oled', 'OLED black', '#000000', '#16171b'], ['slate', 'Slate', '#171a21', '#2b313d']];
 const DELAYS = [[0, 'Right away'], [30, '30 seconds'], [60, '1 minute'], [120, '2 minutes'], [300, '5 minutes'], [600, '10 minutes']];
+const STATE_TEXT = { playing: 'Playing', online: 'Online', busy: 'Busy', away: 'Away', offline: 'Offline' };
+const PAGES = ['game', 'library', 'launchers', 'settings'];
 
 const state = {
   games: [], byId: new Map(), launchers: [], errors: [],
   running: {}, playing: {}, rev: 0, scanning: false, ready: false, loaded: false, demo: false,
-  page: 'games', view: 'all', detailId: null, detail: null, detailKey: '',
-  search: '',
+  page: 'game', navId: null, gameId: null,     // navId: the game asked for (null = Home: your latest game)
+  view: 'all', store: '', search: '',
   sort: localStorage.getItem('gh.sort') || 'name',
   size: Number(localStorage.getItem('gh.size')) || 170,
   layout: localStorage.getItem('gh.layout') === 'list' ? 'list' : 'grid',
-  info: null,        // GET /api/settings
+  info: null,          // GET /api/settings
   settings: {},
+  friends: null,       // GET /api/friends
+  friendsByGame: new Map(),
+  detail: null, detailKey: '',
+  metas: new Map(),    // game id -> GET /api/meta
 };
 const launching = new Map();      // game id -> when Play was clicked (instant "Starting…" feedback)
 const launcherBusy = new Set();
 const tints = new Map();          // "id|art_v" -> "r, g, b" picked from the cover
-const cards = new Map();          // "g|id" / "s|id" -> {sig, el}: re-renders reuse cards, so art never flickers
+const cards = new Map();          // game id -> {sig, el}: re-renders reuse cards, so art never flickers
 const rows = new Map();
+const swItems = new Map();
 const scrolls = new Map();
 let padMode = false, kbdMode = false, quitting = false;
 
 /* ---------------- small helpers ---------------- */
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const plural = (n, one, many = one + 's') => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 const field = (form, name) => form.elements.namedItem(name);
 const initial = name => ((String(name).match(/[\p{L}\p{N}]/u) || ['?'])[0]).toUpperCase();
@@ -117,14 +130,35 @@ const fmtDelay = s => (DELAYS.find(([v]) => v === s) || [s, `${s} seconds`])[1].
 
 const launcherOf = key => state.launchers.find(l => l.key === key) || { key, name: key, short: '?', color: '#888888', games: 0 };
 const pillName = key => PILL[key] || launcherOf(key).name;
+const storeName = key => (key === 'custom' ? 'Added by you' : launcherOf(key).name);
 const gameById = id => state.byId.get(id);
-const artUrl = (g, kind) => `/img/${kind}?id=${encodeURIComponent(g.id)}&t=${encodeURIComponent(TOKEN)}&v=${encodeURIComponent(g.art_v || '')}`;
+const imgUrl = (kind, params) => `/img/${kind}?${new URLSearchParams({ ...params, t: TOKEN })}`;
+const artUrl = (g, kind) => imgUrl(kind, { id: g.id, v: g.art_v || '' });
+const shotUrl = (g, n, size) => imgUrl('shot', { id: g.id, n, size });
+const avatarUrl = f => imgUrl('avatar', { u: f.id, v: f.avatar });
 
 function hexToTriple(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
   if (!m) return '139, 108, 255';
   const n = parseInt(m[1], 16);
   return `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`;
+}
+
+/* A friend's profile picture, with their initial underneath in case it doesn't load. */
+function avatarHTML(f) {
+  const pic = f.avatar ? `<img data-role="av" alt="" draggable="false" src="${esc(avatarUrl(f))}">` : '';
+  return `<span class="av" style="--h:${hue(f.name)}">${esc(initial(f.name))}${pic}</span>`;
+}
+
+/* A game's square picture (its icon, or the middle of its cover), for small round spots. */
+const iconImg = g => `<img data-role="ic" data-gid="${esc(g.id)}" alt="" draggable="false" src="${artUrl(g, 'icon')}">`;
+
+function friendsSentence(fs, rich = false) {
+  const n = f => (rich ? `<b>${esc(f.name)}</b>` : f.name);
+  if (!fs.length) return '';
+  if (fs.length === 1) return `${n(fs[0])} is playing now`;
+  if (fs.length === 2) return `${n(fs[0])} and ${n(fs[1])} are playing now`;
+  return `${n(fs[0])}, ${n(fs[1])} and ${fs.length - 2} more are playing now`;
 }
 
 /* ---------------- talking to Game Hub ---------------- */
@@ -193,7 +227,7 @@ function sound(kind) {
   } catch { /* no sound device */ }
 }
 
-/* ---------------- toast / confirm / gone ---------------- */
+/* ---------------- toast / confirm / gone / tooltips ---------------- */
 
 let toastTimer;
 function toast(message, kind = 'info', action = null) {
@@ -238,6 +272,50 @@ function showGone(title, text) {
   g.hidden = false;
 }
 
+const tipEl = $('#tip');
+let tipFor = null;
+function showTip(el) {
+  const text = el.dataset.tip;
+  if (!text) {
+    hideTip();
+    return;
+  }
+  tipFor = el;
+  tipEl.textContent = text;
+  tipEl.hidden = false;
+  const r = el.getBoundingClientRect();
+  const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  let x, y;
+  if (el.closest('.rail')) {
+    x = r.right + 12; y = r.top + r.height / 2 - h / 2;
+  } else if (el.closest('.dock')) {
+    x = r.left - 12 - w; y = r.top + r.height / 2 - h / 2;
+  } else {
+    x = r.left + r.width / 2 - w / 2; y = r.bottom + 10;
+    if (y + h > innerHeight - 8) y = r.top - h - 10;
+  }
+  tipEl.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, x))}px`;
+  tipEl.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, y))}px`;
+}
+function hideTip() {
+  tipFor = null;
+  tipEl.hidden = true;
+}
+document.addEventListener('pointerover', e => {
+  const el = e.target.closest?.('[data-tip]') || null;
+  if (el === tipFor) return;
+  if (el && e.pointerType !== 'touch') showTip(el);
+  else hideTip();
+});
+document.addEventListener('pointerout', e => { if (!e.relatedTarget) hideTip(); });
+document.addEventListener('focusin', e => {
+  const el = e.target.closest?.('[data-tip]');
+  if (el && (kbdMode || padMode)) showTip(el);
+  else if (tipFor) hideTip();
+});
+document.addEventListener('pointerdown', hideTip, true);
+addEventListener('blur', hideTip);
+
 /* ---------------- loading data ---------------- */
 
 async function loadLibrary({ rescan = false, quiet = false } = {}) {
@@ -265,10 +343,18 @@ function applyLibrary(d) {
     state.running = d.running || {};
     state.playing = d.playing;
   }
-  for (const k of cards.keys()) if (!state.byId.has(k.slice(2))) cards.delete(k);
-  for (const k of rows.keys()) if (!state.byId.has(k)) rows.delete(k);
+  for (const m of [cards, rows, swItems]) for (const k of m.keys()) if (!state.byId.has(k)) m.delete(k);
+  if (state.page === 'game' && !state.navId && !gameById(state.gameId)) state.gameId = featuredId();
   $('#demo-badge').hidden = !d.demo;
+  indexFriends();
   render();
+}
+
+function updateGame(g) {
+  const i = state.games.findIndex(x => x.id === g.id);
+  if (i >= 0) state.games[i] = g;
+  else state.games.push(g);
+  state.byId.set(g.id, g);
 }
 
 async function loadSettings() {
@@ -302,22 +388,265 @@ async function refreshStatus() {
     if (s.rev !== state.rev || (s.ready && !wasReady)) {
       await loadLibrary({ quiet: true });       // new games, a finished session, a synced change, first scan done
     } else {
-      if (before !== Object.keys(state.playing).sort().join() && state.page === 'games') renderGames();
-      if (state.page === 'games') $('#scanning').hidden = !state.scanning;
+      if (before !== Object.keys(state.playing).sort().join() && state.page === 'library') renderLibrary();
       updateLive();
     }
   } catch { /* api() shows the "stopped" screen */ }
   pollSoon(launching.size || !state.ready || state.scanning ? 1000 : 4000);
 }
 
+/* ---------------- Steam friends ---------------- */
+
+const friendsOn = () => state.settings.friends !== false;
+const friendsReady = () => friendsOn() && (state.demo || !!state.settings.steam_key_set);
+let friendsTimer = 0;
+
+/* "ok", or why the list can't be shown: "no_key", "private", "offline"… ("loading" while asking Steam). */
+function friendsStatus(fr = state.friends) {
+  if (!friendsOn()) return 'off';
+  if (fr?.status && fr.status !== 'unknown') return fr.status;
+  return friendsReady() ? 'loading' : 'no_key';
+}
+
+async function loadFriends(force = false) {
+  clearTimeout(friendsTimer);
+  if (quitting) return;
+  if (!friendsOn()) {
+    state.friends = null;
+  } else if (!document.hidden || force) {
+    try {
+      state.friends = await api(`/api/friends${force ? '?force=1' : ''}`);
+    } catch { /* keep what we had */ }
+  }
+  indexFriends();
+  renderFriendsEverywhere();
+  friendsTimer = setTimeout(loadFriends, 60000);
+}
+
+function indexFriends() {
+  const m = new Map();
+  for (const f of state.friends?.friends || []) {
+    const gid = f.state === 'playing' && f.game?.gid;
+    if (!gid) continue;
+    if (!m.has(gid)) m.set(gid, []);
+    m.get(gid).push(f);
+  }
+  state.friendsByGame = m;
+}
+const friendsOf = id => state.friendsByGame.get(id) || [];
+
+function findFriend(sid) {
+  const fr = state.friends;
+  if (!fr) return null;
+  return (fr.friends || []).find(f => f.id === sid) || (fr.me?.id === sid ? fr.me : null);
+}
+
+function openFriend(sid) {
+  const f = findFriend(sid);
+  if (!f) return;
+  const g = f.game?.gid && gameById(f.game.gid);
+  closePop();
+  if (g) {
+    openGame(g.id);
+    return;
+  }
+  act('/api/friends/open', { steamid: sid }).then(r => {
+    if (r) toast(state.demo ? `Demo mode: ${f.name}'s Steam profile isn't really opened` : `Opening ${f.name}'s profile in Steam…`, 'ok');
+  });
+}
+
+/* What to tell you when the friends list can't be shown. */
+function friendsProblem(fr) {
+  switch (friendsStatus(fr)) {
+    case 'ok': case 'off': return null;
+    case 'no_key': return { icon: I.plus, short: 'Show your Steam friends here', text: 'See which friends are online and what they\'re playing. It needs a free Steam Web API key.', btn: ['settings', 'Set it up'] };
+    case 'private': return { icon: I.warn, short: 'Your friends list is private', text: 'Your Steam friends list is private, so Steam won\'t share it. In Steam\'s privacy settings, set Friends list to Public.', btn: ['privacy', 'Open privacy settings'] };
+    case 'bad_key': return { icon: I.warn, short: 'Steam didn\'t accept your key', text: 'Steam didn\'t accept your Web API key. Copy it again from steamcommunity.com/dev/apikey.', btn: ['settings', 'Fix it in Settings'] };
+    case 'no_account': return { icon: I.warn, short: 'No Steam account found', text: 'Game Hub couldn\'t find a Steam account on this PC. Paste your Steam profile link in Settings.', btn: ['settings', 'Add your profile'] };
+    case 'offline': return { icon: I.warn, short: 'Couldn\'t reach Steam', text: 'Couldn\'t reach Steam. Game Hub tries again in a minute.' };
+    case 'busy': return { icon: I.moon, short: 'Steam is busy', text: 'Steam is busy right now. Game Hub tries again soon.' };
+    case 'error': return { icon: I.warn, short: 'Steam had a problem', text: 'Steam had a problem answering. Game Hub tries again soon.' };
+    case 'loading': return { icon: '<span class="spinner sm"></span>', short: 'Asking Steam…', text: 'Asking Steam who\'s online…' };
+    default: return { icon: I.warn, short: 'Steam friends aren\'t available', text: 'Steam friends aren\'t available right now. Game Hub tries again soon.' };
+  }
+}
+
+function renderFriendsEverywhere() {
+  renderDock();
+  renderMe();
+  if (state.page === 'library') {
+    if (state.view === 'friends') renderLibrary();
+    else {
+      for (const el of $$('#grid .card')) {
+        liveState(el, el.dataset.id);
+        friendsMini(el, el.dataset.id);
+      }
+      for (const tr of $$('#list-body tr.lrow')) rowFriends(tr, tr.dataset.id);
+    }
+  }
+  $('#filter option[value="friends"]').hidden = !friendsOn();
+  if (state.page === 'game') updateGameLive();
+  if (state.page === 'settings') updateFriendsStatus();
+  if (!$('#pop').hidden) {
+    renderPop();
+    positionPop();
+  }
+}
+
+/* ---- the dock on the right: who's online ---- */
+
+function dockAv(f) {
+  const g = f.game?.gid && gameById(f.game.gid);
+  const tip = f.state === 'playing' ? `${f.name} · playing ${f.game.name}` : `${f.name} · ${STATE_TEXT[f.state] || 'Online'}`;
+  const gm = f.state === 'playing' ? `<span class="gm" style="--h:${hue(f.game.name)}">${g ? iconImg(g) : I.play}</span>` : '';
+  return `<button type="button" class="dock-av st-${esc(f.state)}" data-sid="${esc(f.id)}" data-tip="${esc(tip)}" aria-label="${esc(tip)}">${avatarHTML(f)}${gm}</button>`;
+}
+
+function renderDock() {
+  const show = friendsOn() && state.loaded;
+  body.classList.toggle('has-dock', show);
+  $('#dock').hidden = !show;
+  if (!show) return;
+  const fr = state.friends;
+  const problem = friendsProblem(fr);
+  const awake = (fr?.friends || []).filter(f => f.state !== 'offline');
+  const num = $('#dock-num');
+  num.hidden = !fr?.playing;
+  num.textContent = fr?.playing || '';
+  $('#dock-head').dataset.tip = fr && fr.status === 'ok'
+    ? `Friends · ${fr.playing} playing · ${fr.online} online` : 'Friends';
+  let html;
+  if (problem && (!fr || !(fr.friends || []).length)) {
+    const setup = friendsStatus(fr) === 'no_key';
+    html = `<button type="button" class="${setup ? 'dock-add' : 'dock-msg'}" data-dock="${setup ? 'setup' : 'msg'}" data-tip="${esc(problem.short)}" aria-label="${esc(problem.short)}">${problem.icon}</button>`;
+  } else if (!awake.length) {
+    html = `<button type="button" class="dock-msg" data-dock="msg" data-tip="No friends online right now" aria-label="No friends online right now">${I.moon}</button>`;
+  } else {
+    const list = $('#dock-list');
+    const fit = Math.max(1, Math.floor(((list.clientHeight || 400) + 12) / 54));
+    const shown = awake.length > fit ? awake.slice(0, fit - 1) : awake;
+    html = shown.map(dockAv).join('') + (awake.length > shown.length
+      ? `<button type="button" class="dock-more" data-dock="more" data-tip="${esc(`${awake.length - shown.length} more online`)}" aria-label="All friends">+${awake.length - shown.length}</button>` : '');
+  }
+  setHTML($('#dock-list'), html);
+}
+
+function renderMe() {
+  const b = $('#me-btn');
+  const me = state.friends?.me;
+  const sig = me ? `${me.id}|${me.avatar}|${me.name}` : 'none';
+  if (b.dataset.sig !== sig) {
+    b.dataset.sig = sig;
+    b.innerHTML = me ? avatarHTML(me) : I.user;
+  }
+  b.classList.toggle('online', !!me && me.state !== 'offline');
+  b.hidden = !friendsOn();
+  b.dataset.tip = me ? `${me.name} · Steam friends` : friendsReady() ? 'Steam friends' : 'Show your Steam friends';
+}
+
+/* ---- the friends list (a popover next to the dock) ---- */
+
+let popAnchor = null;
+
+function frRow(f) {
+  const g = f.game?.gid && gameById(f.game.gid);
+  const text = f.state === 'playing' ? `Playing ${f.game.name}` : STATE_TEXT[f.state] || 'Online';
+  const gi = g ? `<span class="fr-gi" style="--h:${hue(g.name)}">${iconImg(g)}</span>` : f.state === 'playing' ? `<span class="fr-go">${I.ext}</span>` : '';
+  const tip = g ? `Open ${g.name}` : 'Open their Steam profile';
+  return `<button type="button" class="fr-row st-${esc(f.state)}" data-sid="${esc(f.id)}" data-tip="${esc(tip)}">` +
+    `<span class="fr-av">${avatarHTML(f)}</span><span class="fr-text"><b>${esc(f.name)}</b><small>${esc(text)}</small></span>${gi}</button>`;
+}
+
+function renderPop() {
+  const fr = state.friends;
+  const list = fr?.friends || [];
+  const problem = friendsProblem(fr);
+  const playing = list.filter(f => f.state === 'playing');
+  const online = list.filter(f => f.state !== 'playing' && f.state !== 'offline');
+  const offline = list.filter(f => f.state === 'offline');
+  const sub = fr && fr.status === 'ok' ? `${fr.playing} playing · ${fr.online} online` : '';
+  let html = `<div class="pop-head"><h3>Friends</h3><small>${esc(sub)}</small>` +
+    `<button type="button" class="btn ghost icon-only sm" data-pop="refresh" data-tip="Ask Steam again" aria-label="Refresh">${I.refresh}</button></div>`;
+  if (problem) {
+    html += `<div class="pop-msg"><span>${esc(problem.text)}</span>` +
+      (problem.btn ? `<button type="button" class="btn sm" data-pop="${problem.btn[0]}">${esc(problem.btn[1])}</button>` : '') + '</div>';
+  }
+  if (playing.length) html += `<div class="pop-sec">Playing</div>${playing.map(frRow).join('')}`;
+  if (online.length) html += `<div class="pop-sec">Online</div>${online.map(frRow).join('')}`;
+  if (offline.length) {
+    html += `<div class="pop-sec">Offline · ${offline.length}</div>${offline.slice(0, 40).map(frRow).join('')}` +
+      (offline.length > 40 ? `<div class="pop-off">and ${offline.length - 40} more</div>` : '');
+  }
+  if (fr && fr.status === 'ok' && !list.length) html += '<div class="pop-msg">Your friends list is empty.</div>';
+  html += `<div class="pop-foot"><button type="button" class="btn sm ghost" data-pop="settings">Friends settings</button>` +
+    (fr?.me ? `<button type="button" class="btn sm ghost" data-sid="${esc(fr.me.id)}">Your profile</button>` : '') + '</div>';
+  setHTML($('#pop'), html);
+}
+
+function positionPop() {
+  const p = $('#pop');
+  if (!popAnchor?.isConnected) return;
+  const r = popAnchor.getBoundingClientRect();
+  const w = p.offsetWidth, h = p.offsetHeight;
+  let left, top;
+  if (popAnchor.closest('.dock')) {
+    left = r.left - w - 14;
+    top = r.top - 8;
+  } else {
+    left = popAnchor.closest('.top-right') ? r.right - w : r.left;
+    top = r.bottom + 10;
+    if (top + h > innerHeight - 14) top = r.top - h - 10;
+  }
+  p.style.left = `${Math.max(14, Math.min(innerWidth - w - 14, left))}px`;
+  p.style.top = `${Math.max(14, Math.min(innerHeight - h - 14, top))}px`;
+}
+
+function openPop(anchor) {
+  popAnchor = anchor;
+  closeMenu();
+  renderPop();
+  $('#pop').hidden = false;
+  positionPop();
+  $('#dock-head').classList.add('open');
+  if (kbdMode || padMode) $('#pop .fr-row, #pop button')?.focus({ preventScroll: true });
+  if (friendsOn() && (!state.friends || Date.now() / 1000 - (state.friends.updated || 0) > 50)) loadFriends();
+}
+
+function closePop(restoreFocus = false) {
+  const p = $('#pop');
+  if (p.hidden) return;
+  p.hidden = true;
+  $('#dock-head').classList.remove('open');
+  if (restoreFocus && popAnchor?.isConnected) popAnchor.focus({ preventScroll: true });
+  popAnchor = null;
+}
+
+function togglePop(anchor) {
+  if (!$('#pop').hidden && popAnchor === anchor) closePop();
+  else openPop(anchor);
+}
+
 /* ---------------- navigation (with real Back: Esc, mouse back button, controller B) ---------------- */
 
-const scrollKey = () => state.page === 'games' ? `g:${state.view}` : state.page === 'detail' ? `d:${state.detailId}` : state.page;
+const scrollKey = () => (state.page === 'game' ? `g:${state.gameId}` : state.page === 'library' ? `l:${state.view}:${state.store}` : state.page);
 const saveScroll = () => scrolls.set(scrollKey(), content.scrollTop);
 
+/* Home shows what you're playing, else the game you played last. */
+function featuredId() {
+  for (const id of Object.keys(state.playing)) if (gameById(id)) return id;
+  let best = null;
+  for (const g of state.games) if (!g.hidden && g.last_played && (!best || g.last_played > best.last_played)) best = g;
+  if (best) return best.id;
+  const shown = state.games.filter(g => !g.hidden);
+  return (sortGames(shown.filter(g => g.favorite), 'name')[0] || sortGames(shown, 'name')[0])?.id || null;
+}
+
 function go(page, opts = {}, replace = false) {
-  const nav = { page, view: opts.view ?? state.view, detailId: opts.detailId ?? null };
-  if (!replace && page === state.page && nav.view === state.view && nav.detailId === state.detailId) {
+  const nav = {
+    page, id: page === 'game' ? (opts.id ?? null) : null,
+    view: opts.view ?? state.view, store: opts.store ?? state.store, section: opts.section || '',
+  };
+  if (!replace && !nav.section && page === state.page && nav.id === state.navId && nav.view === state.view && nav.store === state.store) {
     content.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
@@ -329,120 +658,252 @@ function go(page, opts = {}, replace = false) {
 
 function show(nav, fresh) {
   closeMenu();
-  const from = { page: state.page, id: state.detailId };
-  state.page = ['games', 'detail', 'launchers', 'settings'].includes(nav.page) ? nav.page : 'games';
+  closePop();
+  hideTip();
+  const from = { page: state.page, id: state.gameId };
+  state.page = PAGES.includes(nav.page) ? nav.page : 'game';
+  state.navId = state.page === 'game' ? nav.id || null : null;
   state.view = nav.view || 'all';
-  state.detailId = nav.detailId || null;
+  state.store = nav.store || '';
+  if (state.page === 'game') state.gameId = state.navId || featuredId();
   render();
   if (state.page === 'settings') {
     renderSettings();
-    loadSettings().then(() => { if (state.page === 'settings') renderSettings(); });
+    loadSettings().then(() => {
+      if (state.page !== 'settings') return;
+      renderSettings();
+      if (nav.section) jumpToSection(nav.section);
+    });
   }
   content.scrollTop = fresh ? 0 : (scrolls.get(scrollKey()) || 0);
-  if (!fresh && state.page === 'games' && from.page === 'detail' && (padMode || kbdMode)) {
+  onScroll(true);
+  if (!fresh && state.page === 'library' && from.page === 'game' && (padMode || kbdMode)) {
     const sel = `[data-id="${CSS.escape(from.id || '')}"]`;
-    ($(`#grid .card${sel}`) || $(`#list-body tr${sel}`) || $(`#recent-row .card${sel}`))?.focus({ preventScroll: true });
+    ($(`#grid .card${sel}`) || $(`#list-body tr${sel}`))?.focus({ preventScroll: true });
   }
 }
 
 addEventListener('popstate', e => {
   saveScroll();
-  show(e.state || { page: 'games', view: 'all' }, false);
+  show(e.state || { page: 'game' }, false);
 });
 
 function back() {
-  if (state.page !== 'games') {
+  if (state.page === 'library') {
+    if (state.search) {
+      clearSearch();
+      return true;
+    }
+    if (state.store || state.view !== 'all') {
+      setFilter(state.store ? { store: '' } : { view: 'all' });
+      return true;
+    }
+  }
+  if ((history.state?.idx || 0) > 0) {
     sound('back');
-    if ((history.state?.idx || 0) > 0) history.back();
-    else go('games', { view: state.view }, true);
+    history.back();
     return true;
   }
-  if (state.search) {
-    searchBox.value = '';
-    applySearch();
-    return true;
-  }
-  if (state.view !== 'all') {
-    go('games', { view: 'all' });
+  if (state.page !== 'game' || state.navId) {
+    sound('back');
+    go('game', {}, true);
     return true;
   }
   return false;
 }
 
-function openDetail(id) {
+function openGame(id, { replace = false } = {}) {
   if (!gameById(id)) return;
   sound('select');
-  go('detail', { detailId: id });
-  if (padMode || kbdMode) requestAnimationFrame(() => $('#view-detail .big-play')?.focus({ preventScroll: true }));
+  go('game', { id }, replace);
+  if (padMode || kbdMode) requestAnimationFrame(() => $('#view-game .play-btn')?.focus({ preventScroll: true }));
 }
 
-/* ---------------- rendering ---------------- */
+/* Library filters change in place: Back clears them one at a time instead of stepping through each. */
+function setFilter(changes) {
+  const scrolled = content.scrollTop > 160;
+  Object.assign(state, changes);
+  history.replaceState({ ...(history.state || {}), page: 'library', view: state.view, store: state.store }, '');
+  renderLibrary({ flip: !scrolled });
+  if (scrolled) content.scrollTop = 0;
+}
+
+/* ---------------- rendering: the frame around every page ---------------- */
 
 function render() {
   const p = state.page;
-  $('#view-games').hidden = p !== 'games';
-  $('#view-detail').hidden = p !== 'detail';
-  $('#view-launchers').hidden = p !== 'launchers';
-  $('#view-settings').hidden = p !== 'settings';
-  content.classList.toggle('on-detail', p === 'detail');
-  if (p !== 'games') $('#loading').hidden = true;
-  renderSidebar();
-  if (p === 'games') renderGames();
-  else if (p === 'detail') renderDetail();
-  else if (p === 'launchers') renderLaunchers();
+  body.dataset.page = p;
+  for (const id of PAGES) $(`#view-${id}`).hidden = p !== id;
+  if (state.loaded) $('#loading').hidden = state.ready || state.games.length > 0;
+  renderRail();
+  renderSwitcher();
+  renderStatus();
+  renderDock();
+  if (p === 'game') renderGame();
+  else {
+    setSticky(false);
+    if (p === 'library') renderLibrary();
+    else if (p === 'launchers') renderLaunchers();
+  }
 }
 
-function renderSidebar() {
-  const c = { all: 0, favorites: 0, recent: 0, hidden: 0 };
-  const per = {};
-  for (const g of state.games) {
-    if (g.hidden) { c.hidden++; continue; }
-    c.all++;
-    if (g.favorite) c.favorites++;
-    if (g.last_played) c.recent++;
-    per[g.launcher] = (per[g.launcher] || 0) + 1;
+function renderRail() {
+  for (const b of $$('.rail [data-nav]')) {
+    const on = b.dataset.nav === state.page;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
   }
-  const active = v => state.page === 'games' && state.view === v;
-  const navBtn = (v, icon, label, num) =>
-    `<button type="button" data-view="${esc(v)}"${active(v) ? ' class="active" aria-current="page"' : ''} title="${esc(label)}">${icon}<span class="label">${esc(label)}</span><span class="num">${num.toLocaleString()}</span></button>`;
-  setHTML($('#nav-library'), [
-    navBtn('all', I.grid, 'All games', c.all),
-    navBtn('favorites', I.star, 'Favorites', c.favorites),
-    navBtn('recent', I.clock, 'Recently played', c.recent),
-    c.hidden || state.view === 'hidden' ? navBtn('hidden', I.eyeOff, 'Hidden', c.hidden) : '',
-  ].join(''));
-  const ls = state.launchers.filter(l => per[l.key]);
-  setHTML($('#nav-launchers'), ls.length
-    ? ls.map(l => navBtn(`launcher:${l.key}`, `<span class="dot" style="--c:${esc(l.color)}"></span>`,
-      l.key === 'custom' ? 'Added by you' : l.name, per[l.key])).join('')
-    : `<p class="none">${state.loaded ? 'None found yet' : ''}</p>`);
-
-  const now = Object.entries(state.playing).map(([id, p]) => [gameById(id), p]).filter(([g]) => g);
-  $('#now-playing').hidden = !now.length;
-  setHTML($('#now-list'), now.map(([g, p]) =>
-    `<button type="button" class="now-item" data-detail="${esc(g.id)}" title="${esc(g.name)}">` +
-    `<span class="thumb" style="--h:${hue(g.name)}"><img data-role="thumb" alt="" draggable="false" src="${artUrl(g, 'cover')}"></span>` +
-    `<span class="label"><b>${esc(g.name)}</b><span class="sub">${p.seconds >= 60 ? esc(fmtPlaytime(p.seconds)) : 'Just started'}</span></span>` +
-    '<span class="live"></span></button>').join(''));
-
-  $('#btn-manage').classList.toggle('active', state.page === 'launchers');
-  $('#btn-settings').classList.toggle('active', state.page === 'settings');
   const running = state.launchers.filter(l => l.key !== 'custom' && l.installed && state.running[l.key]).length;
   const lc = $('#live-count');
   lc.hidden = !running;
   lc.textContent = running;
-  $('#btn-manage').title = running ? `Launchers (${running} running)` : 'Launchers';
+  $('.rail [data-nav="launchers"]').dataset.tip = running ? `Launchers · ${running} running` : 'Launchers';
 }
 
-/* ---- the game list ---- */
+/* ---- the quick switcher: round icons of what you play, the current game opened up with its name ---- */
+
+function switcherList() {
+  const shown = state.games.filter(g => !g.hidden);
+  const out = [], seen = new Set();
+  const add = g => {
+    if (g && !g.hidden && !seen.has(g.id)) {
+      seen.add(g.id);
+      out.push(g);
+    }
+  };
+  Object.keys(state.playing).forEach(id => add(gameById(id)));
+  shown.filter(g => g.last_played).sort((a, b) => b.last_played - a.last_played).forEach(add);
+  sortGames(shown.filter(g => g.favorite), 'name').forEach(add);
+  if (out.length < 6) sortGames(shown, 'name').forEach(add);      // a new library: a few games to start with
+  return out;
+}
+
+function swItem(g, active) {
+  const sig = `${g.name}|${g.art_v}`;
+  let it = swItems.get(g.id);
+  if (!it || it.sig !== sig) {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'sw-item';
+    el.dataset.id = g.id;
+    el.style.setProperty('--h', hue(g.name));
+    el.innerHTML = `<span class="sw-ic">${esc(initial(g.name))}${iconImg(g)}</span><span class="sw-label">${esc(g.name)}</span>`;
+    it = { sig, el };
+    swItems.set(g.id, it);
+  }
+  const el = it.el;
+  const live = !!state.playing[g.id];
+  el.classList.toggle('active', active);
+  el.classList.toggle('live', live);
+  el.dataset.tip = active ? '' : live ? `${g.name} · playing now` : g.name;
+  el.setAttribute('aria-label', g.name);
+  if (active) el.setAttribute('aria-current', 'true');
+  else el.removeAttribute('aria-current');
+  return el;
+}
+
+function renderSwitcher() {
+  const bar = $('#switcher');
+  const cur = state.page === 'game' ? gameById(state.gameId) : null;
+  const width = bar.clientWidth || 600;
+  const room = Math.max(1, Math.floor((width - (cur ? 230 : 0)) / 54) + (cur ? 1 : 0));
+  let list = switcherList().slice(0, room);
+  if (cur && !list.includes(cur)) list = [cur, ...list.slice(0, room - 1)];
+  syncChildren(bar, list.map(g => swItem(g, !!cur && g.id === cur.id)));
+}
+
+/* ---- the top right: what's running, a search box, and you ---- */
+
+function renderStatus() {
+  const chip = $('#now-chip');
+  const pid = Object.keys(state.playing).find(id => gameById(id));
+  const lid = pid ? null : [...launching.keys()].find(id => gameById(id));
+  const id = pid || lid;
+  if (!id) {
+    chip.hidden = true;
+  } else {
+    const g = gameById(id);
+    const p = state.playing[id];
+    const sig = `${id}|${g.art_v}`;
+    if (chip.dataset.sig !== sig) {
+      chip.dataset.sig = sig;
+      chip.innerHTML = `<span class="now-ic" style="--h:${hue(g.name)}">${iconImg(g)}</span><span class="nc-text"><b></b><small></small></span>`;
+    }
+    const what = pid ? (p.seconds >= 60 ? `Playing · ${fmtPlaytime(p.seconds)}` : 'Playing now') : 'Starting…';
+    chip.dataset.id = id;
+    chip.hidden = false;
+    chip.classList.toggle('starting', !pid);
+    $('b', chip).textContent = g.name;
+    $('small', chip).textContent = what;
+    chip.dataset.tip = `${g.name} · ${what}`;
+    chip.setAttribute('aria-label', `${g.name}: ${what}`);
+  }
+  $('#scanning').hidden = !state.scanning;
+  $('#lib-scanning').hidden = !state.scanning;
+  renderMe();
+}
+
+/* Put exactly these nodes in this order, touching only what moved (keeps focus and loaded pictures). */
+function syncChildren(parent, nodes) {
+  nodes.forEach((n, i) => {
+    const cur = parent.children[i];
+    if (cur !== n) parent.insertBefore(n, cur || null);
+  });
+  while (parent.children.length > nodes.length) parent.lastElementChild.remove();
+}
+
+/* Cards glide to their new places when the filter changes (FLIP: first, last, invert, play). */
+function flip(container, mutate, animate) {
+  if (!animate || reduceMotion.matches || container.hidden || !container.isConnected) {
+    mutate();
+    return;
+  }
+  const vh = innerHeight;
+  const before = new Map();
+  for (const el of container.children) {
+    const r = el.getBoundingClientRect();
+    if (r.bottom > -60 && r.top < vh + 60) before.set(el, r);
+  }
+  mutate();
+  if (before.size > 200) return;
+  let n = 0;
+  for (const el of container.children) {
+    const r = el.getBoundingClientRect();
+    if (r.bottom < -60 || r.top > vh + 60) continue;
+    if (++n > 200) break;
+    const b = before.get(el);
+    if (b) {
+      const dx = b.left - r.left, dy = b.top - r.top;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+        el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      }
+    } else {
+      el.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }],
+        { duration: 300, delay: Math.min(160, n * 10), easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+    }
+  }
+}
+
+/* ---------------- the library ---------------- */
 
 function viewGames(view) {
   if (view === 'hidden') return state.games.filter(g => g.hidden);
   const shown = state.games.filter(g => !g.hidden);
   if (view === 'favorites') return shown.filter(g => g.favorite);
   if (view === 'recent') return shown.filter(g => g.last_played || state.playing[g.id]);
-  if (view.startsWith('launcher:')) return shown.filter(g => g.launcher === view.slice(9));
+  if (view === 'friends') return shown.filter(g => friendsOf(g.id).length);
   return shown;
+}
+
+function searched(list) {
+  const q = norm(state.search);
+  if (!q) return list;
+  const words = q.split(' ');
+  return list.filter(g => {
+    g._hay = g._hay || norm(`${g.name} ${g.original_name} ${launcherOf(g.launcher).name}`);
+    return words.every(w => g._hay.includes(w));
+  });
 }
 
 function sortGames(list, how) {
@@ -458,31 +919,22 @@ function sortGames(list, how) {
   return [...list].sort(fns[how] || byName);
 }
 
-const sortNow = () => state.view === 'recent' ? 'recent' : state.sort;
+const sortNow = () => (state.view === 'recent' ? 'recent' : state.sort);
 
 function filteredGames() {
-  let list = viewGames(state.view);
-  const q = norm(state.search);
-  if (q) {
-    const words = q.split(' ');
-    list = list.filter(g => {
-      g._hay = g._hay || norm(`${g.name} ${g.original_name} ${launcherOf(g.launcher).name}`);
-      return words.every(w => g._hay.includes(w));
-    });
-  }
-  return sortGames(list, sortNow());
+  const base = searched(viewGames(state.view));
+  return sortGames(state.store ? base.filter(g => g.launcher === state.store) : base, sortNow());
 }
 
 function subText(g) {
-  if (sortNow() === 'playtime' && g.playtime) return fmtPlaytime(g.playtime);
-  return g.last_played ? ago(g.last_played) : '';
+  const when = sortNow() === 'playtime' && g.playtime ? `${fmtPlaytime(g.playtime)} played` : g.last_played ? ago(g.last_played) : '';
+  return [pillName(g.launcher), when].filter(Boolean).join(' · ');
 }
 
-function buildCard(g, shelf) {
+function buildCard(g) {
   const l = launcherOf(g.launcher);
-  const kind = shelf ? 'hero' : 'cover';
   const el = document.createElement('div');
-  el.className = `card noart${shelf ? ' shelf' : ''}`;
+  el.className = 'card noart';
   el.tabIndex = 0;
   el.dataset.id = g.id;
   el.setAttribute('role', 'listitem');
@@ -491,14 +943,14 @@ function buildCard(g, shelf) {
   el.style.setProperty('--h', hue(g.name));
   el.innerHTML =
     `<div class="fallback" data-short="${esc(initial(g.name))}"><span>${esc(g.name)}</span></div>` +
-    `<div class="art"><div class="bg"></div><img data-role="${kind}" alt="" loading="lazy" decoding="async" draggable="false" src="${artUrl(g, kind)}"></div>` +
+    `<div class="art"><div class="bg"></div><img data-role="cover" alt="" loading="lazy" decoding="async" draggable="false" src="${artUrl(g, 'cover')}"></div>` +
     '<div class="shade"></div>' +
-    (shelf ? `<img class="logo-img" data-role="logo" alt="" loading="lazy" decoding="async" draggable="false" src="${artUrl(g, 'logo')}">` : '') +
-    '<span class="state-badge"></span>' +
-    `<div class="meta"><div class="name">${esc(g.name)}</div><div class="sub"><span class="pill"><i></i>${esc(pillName(g.launcher))}</span><span class="ago"></span></div></div>` +
-    `<button type="button" class="play" data-act="play" tabindex="-1" title="Play" aria-label="Play ${esc(g.name)}">${I.play}</button>` +
-    `<button type="button" class="icon-btn more" data-act="menu" tabindex="-1" title="More options" aria-label="More options for ${esc(g.name)}">${I.more}</button>` +
-    `<button type="button" class="icon-btn fav" data-act="fav" tabindex="-1">${I.star}</button>`;
+    `<div class="badges"><span class="store-badge" data-tip="${esc(storeName(g.launcher))}">${esc(l.short)}</span>` +
+    '<span class="state-badge"></span><span class="fr-mini" hidden></span></div>' +
+    `<div class="meta"><div class="name">${esc(g.name)}</div><div class="sub"></div></div>` +
+    `<button type="button" class="play" data-act="play" tabindex="-1" aria-label="Play ${esc(g.name)}">${I.play}</button>` +
+    `<button type="button" class="fav-btn" data-act="fav" tabindex="-1">${I.star}</button>` +
+    `<button type="button" class="more-btn" data-act="menu" tabindex="-1" data-tip="More" aria-label="More options for ${esc(g.name)}">${I.more}</button>`;
   return el;
 }
 
@@ -508,46 +960,65 @@ function liveState(el, id) {
   el.classList.toggle('playing', !!p);
   el.classList.toggle('launching', starting);
   const badge = $('.state-badge', el);
-  if (badge) badge.textContent = p ? (p.seconds >= 60 ? `Playing · ${fmtPlaytime(p.seconds)}` : 'Playing') : starting ? 'Starting…' : '';
+  const roomy = !friendsOf(id).length;          // friends playing it get the room next to the badge
+  if (badge) badge.textContent = p ? (p.seconds >= 60 && roomy ? `Playing · ${fmtPlaytime(p.seconds)}` : 'Playing') : starting ? 'Starting…' : '';
+}
+
+function friendsMini(el, id) {
+  const fs = friendsOf(id);
+  const box = $('.fr-mini', el);
+  if (!box) return;
+  const sig = fs.map(f => f.id + f.avatar).join();
+  if (box.dataset.sig === sig) return;
+  box.dataset.sig = sig;
+  box.hidden = !fs.length;
+  box.innerHTML = fs.slice(0, 3).map(avatarHTML).join('') + (fs.length > 3 ? `<b>+${fs.length - 3}</b>` : '');
+  box.dataset.tip = friendsSentence(fs);
 }
 
 function updateCard(el, g) {
-  const fav = $('.fav', el);
+  const fav = $('.fav-btn', el);
   fav.classList.toggle('on', g.favorite);
-  fav.title = g.favorite ? 'Remove from favorites' : 'Add to favorites';
-  fav.setAttribute('aria-label', fav.title);
+  fav.dataset.tip = g.favorite ? 'Remove from favorites' : 'Add to favorites';
+  fav.setAttribute('aria-label', fav.dataset.tip);
   fav.setAttribute('aria-pressed', String(g.favorite));
-  $('.ago', el).textContent = subText(g);
+  $('.sub', el).textContent = subText(g);
   liveState(el, g.id);
+  friendsMini(el, g.id);
 }
 
-function cardFor(g, shelf) {
-  const key = (shelf ? 's|' : 'g|') + g.id;
+function cardFor(g) {
   const sig = `${g.name}|${g.art_v}|${g.launcher}`;
-  let c = cards.get(key);
+  let c = cards.get(g.id);
   if (!c || c.sig !== sig) {
-    c = { sig, el: buildCard(g, shelf) };
-    cards.set(key, c);
+    c = { sig, el: buildCard(g) };
+    cards.set(g.id, c);
   }
   updateCard(c.el, g);
   return c.el;
 }
 
 function buildRow(g) {
-  const l = launcherOf(g.launcher);
   const tr = document.createElement('tr');
   tr.className = 'lrow';
   tr.tabIndex = 0;
   tr.dataset.id = g.id;
   tr.style.setProperty('--h', hue(g.name));
-  tr.style.setProperty('--lc', l.color);
+  tr.style.setProperty('--lc', launcherOf(g.launcher).color);
   tr.innerHTML =
     `<td class="c-art"><span class="thumb"><img data-role="thumb" alt="" loading="lazy" decoding="async" draggable="false" src="${artUrl(g, 'cover')}"></span></td>` +
-    `<td class="t-name"><span class="n">${esc(g.name)}</span><span class="star" hidden>★</span><span class="now" hidden></span></td>` +
-    `<td class="c-l"><span class="pill"><i></i>${esc(pillName(g.launcher))}</span></td>` +
+    `<td class="t-name"><span class="n">${esc(g.name)}</span><span class="star" hidden>★</span><span class="now" hidden></span><span class="fr"></span></td>` +
+    `<td class="c-l"><span class="lpill"><i></i>${esc(pillName(g.launcher))}</span></td>` +
     '<td class="c-n"></td><td class="c-d"></td>' +
-    `<td class="c-act"><button type="button" class="row-play" data-act="play" tabindex="-1" title="Play" aria-label="Play ${esc(g.name)}">${I.play}</button></td>`;
+    `<td class="c-act"><button type="button" class="row-play" data-act="play" tabindex="-1" aria-label="Play ${esc(g.name)}">${I.play}</button></td>`;
   return tr;
+}
+
+function rowFriends(tr, id) {
+  const fs = friendsOf(id);
+  const box = $('.fr', tr);
+  setHTML(box, fs.slice(0, 3).map(avatarHTML).join(''));
+  box.dataset.tip = friendsSentence(fs);
 }
 
 function updateRow(tr, g) {
@@ -559,6 +1030,7 @@ function updateRow(tr, g) {
   now.textContent = p ? 'Playing' : starting ? 'Starting…' : '';
   $('.c-n', tr).textContent = fmtPlaytime(g.playtime) || '—';
   $('.c-d', tr).textContent = g.last_played ? ago(g.last_played) : 'Never';
+  rowFriends(tr, g.id);
 }
 
 function rowFor(g) {
@@ -572,49 +1044,71 @@ function rowFor(g) {
   return r.el;
 }
 
-/* Put exactly these nodes in this order, touching only what moved (keeps focus and loaded pictures). */
-function syncChildren(parent, nodes) {
-  nodes.forEach((n, i) => {
-    const cur = parent.children[i];
-    if (cur !== n) parent.insertBefore(n, cur || null);
-  });
-  while (parent.children.length > nodes.length) parent.lastElementChild.remove();
-}
-
-function renderShelf() {
-  let pick = [];
-  if (state.view === 'all' && !state.search && state.layout === 'grid') {
-    const live = g => (state.playing[g.id] ? 1 : 0);
-    const recent = state.games.filter(g => !g.hidden && (g.last_played || state.playing[g.id]))
-      .sort((a, b) => live(b) - live(a) || (b.last_played || 0) - (a.last_played || 0));
-    const width = (content.clientWidth || 1100) - 56;
-    pick = recent.slice(0, Math.max(2, Math.min(6, Math.floor((width + 16) / 276))));
+function keepFocus(container, fn) {
+  const a = document.activeElement;
+  let sel = null;
+  if (a && a !== document.body && container.contains(a)) {
+    for (const attr of ['data-set', 'data-sact', 'data-theme-opt', 'data-accent', 'data-close-launcher', 'data-browse-set', 'data-store', 'data-wp', 'id']) {
+      if (a.hasAttribute(attr)) {
+        sel = `[${attr}="${CSS.escape(a.getAttribute(attr))}"]`;
+        break;
+      }
+    }
   }
-  $('#recent').hidden = !pick.length;
-  syncChildren($('#recent-row'), pick.map(g => cardFor(g, true)));
+  fn();
+  if (sel) container.querySelector(sel)?.focus({ preventScroll: true });
 }
 
-function renderGames() {
-  const list = filteredGames();
-  const v = state.view;
-  $('#view-title').textContent = v.startsWith('launcher:')
-    ? (v === 'launcher:custom' ? 'Added by you' : launcherOf(v.slice(9)).name) : VIEW_TITLES[v] || 'All games';
+/* The launcher pills, each with how many games it has right now (the search and the Show filter count). */
+function renderPills(base) {
+  const counts = {};
+  for (const g of base) counts[g.launcher] = (counts[g.launcher] || 0) + 1;
+  const pool = state.view === 'hidden' ? state.games.filter(g => g.hidden) : state.games.filter(g => !g.hidden);
+  const present = new Set(pool.map(g => g.launcher));
+  if (state.store) present.add(state.store);
+  const ls = state.launchers.filter(l => present.has(l.key));
+  const pill = (key, name, color, n) =>
+    `<button type="button" class="pill-btn${state.store === key ? ' on' : ''}${n ? '' : ' zero'}" data-store="${esc(key)}" aria-pressed="${state.store === key}"` +
+    `${color ? ` style="--lc:${esc(color)}"` : ''}>${color ? '<i></i>' : ''}${esc(name)}<span class="pc">${n.toLocaleString()}</span></button>`;
+  const html = pill('', 'All', '', base.length) + ls.map(l => pill(l.key, pillName(l.key), l.color, counts[l.key] || 0)).join('');
+  const box = $('#pills');
+  keepFocus(box, () => setHTML(box, html));
+  box.hidden = ls.length < 2 && !state.store;
+}
+
+function renderLibrary({ flip: animate = false } = {}) {
+  const base = searched(viewGames(state.view));
+  const list = sortGames(state.store ? base.filter(g => g.launcher === state.store) : base, sortNow());
   const counted = state.loaded && (state.ready || state.games.length);
-  $('#view-count').textContent = !counted ? '' : state.search ? plural(list.length, 'match', 'matches') : plural(list.length, 'game');
-  $('#scanning').hidden = !state.scanning;
-  renderShelf();
+  const badge = $('#lib-count');
+  badge.hidden = !counted;
+  badge.textContent = list.length.toLocaleString();
+  badge.setAttribute('aria-label', state.search ? plural(list.length, 'match', 'matches') : plural(list.length, 'game'));
+  $('#filter').value = state.view;
+  $('#sort').value = state.sort;
+  $('#lib-scanning').hidden = !state.scanning;
+  renderPills(base);
   const grid = $('#grid');
   const wrap = $('#list-wrap');
   grid.hidden = state.layout !== 'grid' || !list.length;
   wrap.hidden = state.layout !== 'list' || !list.length;
   if (state.layout === 'grid') {
-    syncChildren(grid, list.map(g => cardFor(g, false)));
+    flip(grid, () => syncChildren(grid, list.map(cardFor)), animate);
   } else {
-    syncChildren($('#list-body'), list.map(rowFor));
+    const tb = $('#list-body');
+    flip(tb, () => syncChildren(tb, list.map(rowFor)), animate);
     for (const b of $$('#list th [data-sort]')) b.classList.toggle('on', b.dataset.sort === sortNow());
   }
   renderEmpty(list);
-  if (state.loaded) $('#loading').hidden = state.ready || state.games.length > 0;
+}
+
+function emptyHTML(kind) {
+  const btn = (a, label, primary) => `<button type="button" class="btn${primary ? ' primary' : ''}" data-empty="${a}">${esc(label)}</button>`;
+  if (kind === 'none') {
+    return '<div class="empty"><h2>No games found yet</h2><p>Game Hub looks in Steam, Epic, GOG, EA, Ubisoft, Battle.net, Riot, Rockstar, Amazon and Xbox. Install a game there, or add any game yourself.</p>' +
+      `<div class="btns">${btn('rescan', 'Look again')}${btn('add', 'Add game', true)}</div></div>`;
+  }
+  return '';
 }
 
 function renderEmpty(list) {
@@ -623,82 +1117,85 @@ function renderEmpty(list) {
     e.hidden = true;
     return;
   }
+  const btn = (a, label, primary) => `<button type="button" class="btn${primary ? ' primary' : ''}" data-empty="${a}">${esc(label)}</button>`;
   let html;
   if (state.search) {
     html = `<h2>No games match “${esc(state.search)}”</h2><p>Check the spelling, or add the game yourself if Game Hub didn't find it.</p>` +
-      '<div class="btns"><button type="button" class="btn" data-empty="clear">Clear search</button><button type="button" class="btn primary" data-empty="add">Add game</button></div>';
+      `<div class="btns">${btn('clear', 'Clear search')}${btn('add', 'Add game', true)}</div>`;
   } else if (!state.games.length) {
-    html = '<h2>No games found yet</h2><p>Game Hub looks in Steam, Epic, GOG, EA, Ubisoft, Battle.net, Riot, Rockstar, Amazon and Xbox. Install a game there, or add any game yourself.</p>' +
-      '<div class="btns"><button type="button" class="btn" data-empty="rescan">Look again</button><button type="button" class="btn primary" data-empty="add">Add game</button></div>';
+    setHTML(e, emptyHTML('none'));
+    e.hidden = false;
+    return;
+  } else if (state.store) {
+    html = `<h2>No ${esc(pillName(state.store))} games here</h2><p>Nothing from this launcher matches the filter.</p><div class="btns">${btn('filters', 'Show all games')}</div>`;
   } else if (state.view === 'favorites') {
     html = '<h2>No favorites yet</h2><p>Click the star on a game to keep it here.</p>';
   } else if (state.view === 'recent') {
-    html = "<h2>Nothing played yet</h2><p>Games you play show up here, even ones you start from somewhere else while Game Hub is running.</p>";
+    html = '<h2>Nothing played yet</h2><p>Games you play show up here, even ones you start from somewhere else while Game Hub is running.</p>';
+  } else if (state.view === 'friends') {
+    html = friendsReady()
+      ? "<h2>None of your friends are playing your games</h2><p>When a Steam friend plays a game you have, it shows up here.</p>"
+      : `<h2>See what your friends are playing</h2><p>Connect your Steam friends list in Settings.</p><div class="btns">${btn('friends', 'Set it up', true)}</div>`;
   } else if (state.view === 'hidden') {
     html = "<h2>No hidden games</h2><p>Hide tools, test servers and things you never play from a game's ⋯ menu.</p>";
   } else {
-    html = '<h2>No games here</h2><p>Nothing from this launcher right now.</p>';
+    html = '<h2>No games here</h2><p>Nothing matches right now.</p>';
   }
-  setHTML(e, html);
+  setHTML(e, `<div>${html}</div>`);
   e.hidden = false;
 }
 
-/* Playing / starting badges, sidebar, launcher states: cheap, runs after every status check. */
+/* After every status check: playing / starting badges, the switcher, launcher states. */
 function updateLive() {
-  for (const el of $$('#grid .card, #recent-row .card')) liveState(el, el.dataset.id);
-  for (const tr of $$('#list-body tr.lrow')) {
-    const g = gameById(tr.dataset.id);
-    if (g) updateRow(tr, g);
+  if (state.page === 'library') {
+    for (const el of $$('#grid .card')) liveState(el, el.dataset.id);
+    for (const tr of $$('#list-body tr.lrow')) {
+      const g = gameById(tr.dataset.id);
+      if (g) updateRow(tr, g);
+    }
   }
-  renderSidebar();
+  renderRail();
+  renderSwitcher();
+  renderStatus();
   if (state.page === 'launchers') renderLaunchers();
-  if (state.page === 'detail') updateDetailLive();
+  if (state.page === 'game') updateGameLive();
 }
 
-/* ---- pictures: one place decides what to show when a picture loads or is missing ---- */
+/* ---------------- pictures: one place decides what to show when a picture loads or is missing ---------------- */
 
 function imgLoaded(img) {
   const role = img.dataset.role;
-  const card = img.closest('.card');
-  if (role === 'cover' || role === 'hero') {
+  if (role === 'cover') {
     const art = img.parentElement;
-    const shelf = role === 'hero';
-    const wide = img.naturalWidth > img.naturalHeight * 1.1;
-    const odd = shelf ? !wide : wide;       // a tall picture in a wide slot, or the other way round
-    art.classList.toggle(shelf ? 'tall' : 'wide', odd);
-    $('.bg', art).style.backgroundImage = odd ? `url("${img.src}")` : '';
-    card?.classList.replace('noart', 'hasart');
-  } else if (role === 'logo') {
-    card?.classList.add('haslogo');
-  } else if (role === 'dlogo') {
+    const wide = img.naturalWidth > img.naturalHeight * 1.1;     // a wide picture in a tall slot
+    art.classList.toggle('wide', wide);
+    $('.bg', art).style.backgroundImage = wide ? `url("${img.src}")` : '';
+    img.closest('.card')?.classList.replace('noart', 'hasart');
+  } else if (role === 'glogo') {
     img.hidden = false;
-    img.parentElement.querySelector('.hero-title')?.classList.add('sr-only');
+    $('#view-game .g-title')?.classList.add('sr-only');
   }
   img.classList.add('ok');
 }
 
 function imgFailed(img) {
   const role = img.dataset.role;
-  if (role === 'hero' && !img.dataset.fell) {      // no background picture: use the cover instead
-    const g = gameById(img.closest('.card')?.dataset.id);
+  if (role === 'ic' && !img.dataset.fell) {          // no square icon: use the middle of the cover
+    const g = gameById(img.dataset.gid);
     if (g) {
       img.dataset.fell = '1';
       img.src = artUrl(g, 'cover');
       return;
     }
   }
-  if (role === 'dhero') {
-    const g = gameById(state.detailId);
-    const blur = img.parentElement.querySelector('.hero-blur');
-    if (g && blur) blur.src = artUrl(g, 'cover');
-  }
+  if (role === 'glogo') $('#view-game .g-title')?.classList.remove('sr-only');
   img.hidden = true;
 }
 
 document.addEventListener('load', e => { if (e.target.tagName === 'IMG' && e.target.dataset.role) imgLoaded(e.target); }, true);
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.dataset.role) imgFailed(e.target); }, true);
 
-/* The game page takes its color from the cover. */
+/* The Play button takes its color from the cover. */
 function rgbToHsl(r, g, b) {
   r /= 255; g /= 255; b /= 255;
   const max = Math.max(r, g, b), min = Math.min(r, g, b);
@@ -717,6 +1214,11 @@ function hslToRgb(h, s, l) {
     return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
   };
   return [f(0), f(8), f(4)];
+}
+
+function setTint(rgb) {
+  $('#view-game').style.setProperty('--tint', rgb);
+  $('#sticky').style.setProperty('--tint', rgb);
 }
 
 function extractTint(g) {
@@ -744,120 +1246,323 @@ function extractTint(g) {
       if (s < 0.12) return;                       // a gray cover: keep the launcher's color
       const rgb = hslToRgb(h, Math.min(0.85, Math.max(0.45, s)), Math.min(0.52, Math.max(0.4, l))).join(', ');
       tints.set(key, rgb);
-      if (state.page === 'detail' && state.detailId === g.id) $('#view-detail').style.setProperty('--tint', rgb);
+      if (state.page === 'game' && state.gameId === g.id) setTint(rgb);
     } catch { /* no canvas */ }
   };
   img.src = artUrl(g, 'cover');
 }
 
-/* ---- the game page ---- */
+/* ---------------- the backdrop: the game's art fills the window and fades from game to game ---------------- */
 
-const stat = (label, value, cls = '') => `<div class="stat ${cls}"><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
+const bd = { imgs: $$('.bd-img', backdropEl), front: 0, key: '', seq: 0 };
 
-function renderDetail() {
-  const sec = $('#view-detail');
-  const g = gameById(state.detailId);
+function preload(src) {
+  return new Promise((resolve, reject) => {
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => resolve(src));
+    im.onerror = reject;
+    im.src = src;
+  });
+}
+
+function setBackdrop(g) {
+  const key = g ? `${g.id}|${g.art_v}` : '';
+  if (key === bd.key) return;
+  bd.key = key;
+  const seq = ++bd.seq;
+  backdropEl.style.setProperty('--h', g ? hue(g.name) : 250);
   if (!g) {
-    sec.dataset.sig = '';
-    sec.innerHTML = '<div class="empty"><h2>This game isn\'t in your library anymore</h2><p>It may have been uninstalled.</p>' +
-      '<div class="btns"><button type="button" class="btn" data-act="back">Back to your games</button></div></div>';
+    showBackdrop('', false, seq);
     return;
   }
-  const sig = [g.id, g.name, g.art_v, g.launcher, g.profiles.map(p => p.id + p.name).join(',')].join('|');
+  preload(artUrl(g, 'hero'))
+    .then(src => showBackdrop(src, false, seq))
+    .catch(() => preload(artUrl(g, 'cover'))                     // no background picture: the cover, blurred
+      .then(src => showBackdrop(src, true, seq))
+      .catch(() => showBackdrop('', false, seq)));
+}
+
+function showBackdrop(src, soft, seq) {
+  if (seq !== bd.seq) return;                                    // you've already moved on to another game
+  const cur = bd.imgs[bd.front], next = bd.imgs[1 - bd.front];
+  backdropEl.classList.toggle('empty', !src);
+  if (!src) {
+    cur.classList.remove('on');
+    next.classList.remove('on');
+    return;
+  }
+  next.src = src;
+  next.classList.toggle('soft', soft);
+  bd.front = 1 - bd.front;
+  requestAnimationFrame(() => {
+    next.classList.add('on');
+    cur.classList.remove('on');
+  });
+}
+
+/* ---------------- the game page ---------------- */
+
+function renderGame() {
+  const sec = $('#view-game');
+  const g = gameById(state.gameId);
+  if (!g) {
+    setBackdrop(null);
+    setSticky(false);
+    sec.dataset.sig = '';
+    let html = '';
+    if (state.loaded && (state.ready || state.games.length)) {
+      html = !state.games.length ? emptyHTML('none')
+        : state.navId ? "<div class=\"empty\"><h2>This game isn't in your library anymore</h2><p>It may have been uninstalled.</p><div class=\"btns\"><button type=\"button\" class=\"btn\" data-empty=\"library\">Go to your library</button></div></div>"
+          : '<div class="empty"><h2>Nothing to show here</h2><p>All your games are hidden.</p><div class="btns"><button type="button" class="btn" data-empty="library">Go to your library</button></div></div>';
+    }
+    setHTML(sec, html);
+    return;
+  }
+  sec._html = null;
+  const sig = [g.id, g.name, g.launcher, g.profiles.map(p => p.id + p.name).join(',')].join('|');
   if (sec.dataset.sig !== sig) {
     sec.dataset.sig = sig;
-    buildDetail(sec, g);
+    buildGame(sec, g);
   }
-  updateDetailLive();
+  syncGameArt(sec, g);
+  setBackdrop(g);
+  updateGameLive();
   const want = `${g.id}|${state.rev}`;
   if (state.detailKey !== want) {
     state.detailKey = want;
-    loadDetailExtra(g.id);
+    loadGameExtra(g.id);
   } else {
-    renderDetailExtra();
+    renderGameExtra();
   }
 }
 
-function buildDetail(sec, g) {
-  const l = launcherOf(g.launcher);
-  sec.style.setProperty('--tint', tints.get(`${g.id}|${g.art_v}`) || hexToTriple(l.color));
-  const play = `<button type="button" class="big-play" data-act="play">${I.play}<span>Play</span></button>`;
+function buildGame(sec, g) {
+  const play = `<button type="button" class="play-btn" data-act="play">${I.play}<span>Play</span></button>`;
+  sec.dataset.art = '';
   sec.innerHTML = `
-    <div class="hero" style="--h:${hue(g.name)}">
-      <div class="fallback" data-short="${esc(initial(g.name))}"></div>
-      <img class="hero-blur" data-role="dblur" alt="">
-      <img class="hero-img" data-role="dhero" alt="" src="${artUrl(g, 'hero')}">
-      <button type="button" class="back" data-act="back">${I.back}<span>Back</span></button>
-      <div class="hero-body">
-        <img class="hero-logo" data-role="dlogo" alt="${esc(g.name)}" src="${artUrl(g, 'logo')}" hidden>
-        <h1 class="hero-title">${esc(g.name)}</h1>
-        <div class="hero-actions">
-          ${g.profiles.length ? `<div class="split">${play}<button type="button" class="big-more" data-act="profiles" title="Choose how to start it" aria-label="Launch profiles">${I.chev}</button></div>` : play}
-          <button type="button" class="round fav" data-act="fav">${I.star}</button>
-          <button type="button" class="round" data-act="edit" title="Edit name, artwork and launch options" aria-label="Edit">${I.pencil}</button>
-          <button type="button" class="round" data-act="menu" title="More" aria-label="More options">${I.more}</button>
+    <div class="g-top">
+      <div class="g-hero">
+        <div class="g-pills" id="g-pills"></div>
+        <img class="g-logo" data-role="glogo" alt="" draggable="false" hidden>
+        <h1 class="g-title">${esc(g.name)}</h1>
+        <p class="g-summary" id="g-summary" hidden></p>
+        <div class="g-actions">
+          ${g.profiles.length ? `<div class="split">${play}<button type="button" class="play-more" data-act="profiles" data-tip="Launch profiles" aria-label="Choose how to start it">${I.chev}</button></div>` : play}
+          <button type="button" class="fav-pill glass" data-act="fav">${I.star}<span>Favorite</span></button>
+          <button type="button" class="round glass" data-act="edit" data-tip="Edit name, artwork and launch options" aria-label="Edit">${I.pencil}</button>
+          <button type="button" class="round glass" data-act="menu" data-tip="More" aria-label="More options">${I.more}</button>
         </div>
+        <button type="button" class="g-friends" id="g-friends" data-act="friends" hidden></button>
       </div>
     </div>
-    <div class="detail-body">
-      <div class="stats" id="d-stats"></div>
-      <div class="cols">
-        <section><h2 class="sub-h">Recent sessions</h2><ul class="sessions" id="d-sessions"><li class="muted">Loading…</li></ul></section>
-        <section><h2 class="sub-h">Details</h2><dl class="facts" id="d-facts"></dl></section>
+    <div class="g-below">
+      <div class="g-cols">
+        <section class="about" id="g-about">
+          <h2 class="label">About</h2>
+          <div class="about-text"><div class="skel line"></div><div class="skel line"></div><div class="skel line"></div><div class="skel line"></div></div>
+        </section>
+        <section><h2 class="label">Details</h2><dl class="kv-grid panel" id="g-kv"></dl></section>
+      </div>
+      <section id="g-shots" hidden><h2 class="label">Screenshots</h2><div class="shots" id="g-shots-row"></div></section>
+      <section id="g-wall"><h2 class="label">Customize wallpaper</h2><div class="wp-row" id="g-wp"></div></section>
+      <div class="g-cols">
+        <section><h2 class="label">Recent sessions</h2><ul class="sessions panel" id="g-sessions"><li class="muted">Loading…</li></ul></section>
+        <section><h2 class="label">On this PC</h2><dl class="kv-grid panel" id="g-tech"></dl></section>
       </div>
     </div>`;
+  const st = $('#sticky');
+  st.dataset.id = g.id;
+  st.innerHTML = `<span class="st-ic" style="--h:${hue(g.name)}">${iconImg(g)}</span>` +
+    `<span class="st-text"><b>${esc(g.name)}</b><small></small></span>` +
+    `<button type="button" class="play-btn" data-act="play">${I.play}<span>Play</span></button>` +
+    `<button type="button" class="round" data-act="folder" data-tip="Open folder" aria-label="Open folder">${I.folder}</button>` +
+    `<button type="button" class="round" data-act="menu" data-tip="More" aria-label="More options">${I.more}</button>`;
+}
+
+/* New artwork for the same game: swap the pictures in place, no rebuild. */
+function syncGameArt(sec, g) {
+  if (sec.dataset.art === g.art_v) return;
+  sec.dataset.art = g.art_v;
+  const logo = $('.g-logo', sec);
+  if (logo) {
+    logo.dataset.fell = '';
+    logo.src = artUrl(g, 'logo');
+  }
+  const ic = $('#sticky .st-ic img');
+  if (ic) {
+    ic.dataset.fell = '';
+    ic.hidden = false;
+    ic.src = artUrl(g, 'icon');
+  }
+  setTint(tints.get(`${g.id}|${g.art_v}`) || hexToTriple(launcherOf(g.launcher).color));
   extractTint(g);
 }
 
-function updateDetailLive() {
-  const sec = $('#view-detail');
-  const g = gameById(state.detailId);
-  if (!g || state.page !== 'detail') return;
+function updateGameLive() {
+  const sec = $('#view-game');
+  const g = gameById(state.gameId);
+  if (!g || state.page !== 'game' || !$('.g-top', sec)) return;
   const p = state.playing[g.id];
   const starting = !p && launching.has(g.id);
-  const btn = $('.big-play', sec);
-  if (btn) {
+  for (const btn of [...$$('.play-btn', sec), ...$$('#sticky .play-btn')]) {
     btn.classList.toggle('playing', !!p);
     btn.classList.toggle('launching', starting);
     $('span', btn).textContent = p ? (p.seconds >= 60 ? `Playing · ${fmtPlaytime(p.seconds)}` : 'Playing') : starting ? 'Starting…' : 'Play';
   }
-  const fav = $('.round.fav', sec);
-  if (fav) {
-    fav.classList.toggle('on', g.favorite);
-    fav.title = g.favorite ? 'Remove from favorites' : 'Add to favorites';
-    fav.setAttribute('aria-label', fav.title);
-    fav.setAttribute('aria-pressed', String(g.favorite));
-  }
+  const fav = $('.fav-pill', sec);
+  fav.classList.toggle('on', g.favorite);
+  $('span', fav).textContent = g.favorite ? 'Favorited' : 'Favorite';
+  fav.setAttribute('aria-pressed', String(g.favorite));
+  fav.dataset.tip = g.favorite ? 'Remove from favorites' : 'Add to favorites';
+
+  const m = state.metas.get(g.id);
+  const l = launcherOf(g.launcher);
   const total = g.playtime + (p ? p.seconds : 0);
-  setHTML($('#d-stats'), [
-    stat('Playtime', total ? fmtPlaytime(total) : 'None yet', p ? 'now' : ''),
-    stat('Last played', p ? 'Playing now' : g.last_played ? ago(g.last_played) : 'Never', p ? 'now' : ''),
-    stat('Sessions', (g.sessions || 0).toLocaleString()),
-    stat('Launcher', launcherOf(g.launcher).name),
+  setHTML($('#g-pills'), [
+    `<span class="mpill" style="--lc:${esc(l.color)}"><i></i>${esc(storeName(g.launcher))}</span>`,
+    ...(m?.status === 'ok' ? m.genres.slice(0, 2) : []).map(x => `<span class="mpill">${esc(x)}</span>`),
+    p ? '<span class="mpill live"><i></i>Playing now</span>' : starting ? '<span class="mpill">Starting…</span>'
+      : g.last_played ? `<span class="mpill">Played ${esc(ago(g.last_played))}</span>` : '',
+    total ? `<span class="mpill">${esc(fmtPlaytime(total))} played</span>` : '',
   ].join(''));
-}
 
-async function loadDetailExtra(id) {
-  try {
-    const d = await api(`/api/game?id=${encodeURIComponent(id)}`);
-    if (state.detailId !== id) return;
-    state.detail = d;
-    renderDetailExtra();
-  } catch (err) {
-    if (state.detailId === id) {
-      state.detail = null;
-      renderDetailExtra(err.message);
-    }
+  const fs = friendsOf(g.id);
+  const fb = $('#g-friends');
+  fb.hidden = !fs.length;
+  setHTML(fb, fs.length ? `<span class="av-stack">${fs.slice(0, 4).map(avatarHTML).join('')}</span><span class="gf-dot"></span><span>${friendsSentence(fs, true)}</span>` : '');
+  fb.dataset.tip = fs.length ? 'See who' : '';
+
+  const st = $('#sticky');
+  if (st.dataset.id === g.id) {
+    const small = $('small', st);
+    small.textContent = p ? `Playing now${total >= 60 ? ` · ${fmtPlaytime(total)} in all` : ''}`
+      : [storeName(g.launcher), g.playtime ? `${fmtPlaytime(g.playtime)} played` : ''].filter(Boolean).join(' · ');
+    small.classList.toggle('now-t', !!p);
+    $('[data-act="folder"]', st).hidden = !g.install_dir;
   }
+  renderKv(g, m);
 }
 
-function renderDetailExtra(error) {
-  const g = gameById(state.detailId);
-  const d = state.detail;
-  const ul = $('#d-sessions');
-  const dl = $('#d-facts');
-  if (!g || !ul || !dl) return;
-  if (!d || d.id !== g.id) {
+function loadGameExtra(id) {
+  api(`/api/game?id=${encodeURIComponent(id)}`).then(d => {
+    if (state.gameId !== id) return;
+    state.detail = d;
+    renderGameExtra();
+  }, err => {
+    if (state.gameId !== id) return;
+    state.detail = null;
+    renderGameExtra(err.message);
+  });
+  const known = state.metas.get(id);
+  if (!known || known.status === 'offline' || Date.now() - known._at > 10 * 60000) {
+    api(`/api/meta?id=${encodeURIComponent(id)}`).catch(() => ({ status: 'offline' })).then(m => {
+      m._at = Date.now();
+      state.metas.set(id, m);
+      if (state.gameId === id && state.page === 'game') {
+        renderGameExtra();
+        updateGameLive();
+      }
+    });
+  }
+  renderGameExtra();
+}
+
+function renderGameExtra(error) {
+  const g = gameById(state.gameId);
+  if (!g || !$('#g-about')) return;
+  const m = state.metas.get(g.id);
+  const d = state.detail && state.detail.id === g.id ? state.detail : null;
+  const sum = $('#g-summary');
+  const text = m?.status === 'ok' ? m.summary : '';
+  sum.hidden = !text;
+  sum.textContent = text;
+  renderAbout(g, m);
+  renderKv(g, m);
+  renderShots(g, m);
+  renderWallpapers(g, m);
+  renderSessions(d, error);
+  renderTech(d);
+}
+
+function renderAbout(g, m) {
+  const sec = $('#g-about');
+  if (!m) return;                        // still asking: the placeholder lines stay
+  sec.hidden = m.status === 'off';
+  const key = `${g.id}|${m.status}|${m._at}`;
+  if (sec.dataset.key === key) return;
+  sec.dataset.key = key;
+  let html, long = false;
+  if (m.status === 'ok' && (m.about || m.summary)) {
+    const text = m.about || m.summary;
+    long = text.length > 650;
+    html = text.split(/\n{2,}/).map(p => `<p>${esc(p)}</p>`).join('');
+  } else if (m.status === 'offline') {
+    html = "<p class=\"g-note\">Couldn't load this game's description. Game Hub tries again the next time you open it.</p>";
+  } else {
+    html = "<p class=\"g-note\">The Steam store doesn't sell this game, so there's no description to show.</p>";
+  }
+  const feats = m.status === 'ok' && m.features.length ? `<div class="feat">${m.features.map(f => `<span>${esc(f)}</span>`).join('')}</div>` : '';
+  sec.classList.toggle('clamp', long);
+  sec.classList.remove('open');
+  sec.innerHTML = `<h2 class="label">About</h2><div class="about-text">${html}</div>` +
+    (long ? '<button type="button" class="link read-more" data-act="more-about">Read more</button>' : '') + feats;
+}
+
+function renderKv(g, m) {
+  const dl = $('#g-kv');
+  if (!dl || !g) return;
+  const p = state.playing[g.id];
+  const ok = m?.status === 'ok';
+  const total = g.playtime + (p ? p.seconds : 0);
+  const storeLink = g.steam_appid || (ok && m.appid)
+    ? ' <span class="sub">·</span> <button type="button" class="link" data-act="store">Store page</button>' : '';
+  const loading = '<span class="sub">…</span>';
+  const rows = [
+    ['Developer', ok ? esc(m.developers.join(', ') || '—') : m ? null : loading],
+    ok && m.publishers.length && m.publishers.join() !== m.developers.join() ? ['Publisher', esc(m.publishers.join(', '))] : null,
+    ok && m.genres.length ? ['Genre', esc(m.genres.join(', '))] : null,
+    ok && m.release ? ['Released', esc(m.release) + (m.coming_soon ? ' <span class="sub">(coming soon)</span>' : '')] : null,
+    ['Store', esc(storeName(g.launcher)) + storeLink],
+    ['Playtime', total ? `${esc(fmtPlaytime(total))}${g.sessions ? ` <span class="sub">· ${plural(g.sessions, 'session')}</span>` : ''}` : '<span class="sub">None yet</span>'],
+    ['Last played', p ? '<span class="now-t">Playing now</span>' : g.last_played ? esc(ago(g.last_played)) : '<span class="sub">Never</span>'],
+    ok && (m.rating || m.metacritic) ? ['Rating', [m.rating && esc(m.rating), m.metacritic && `Metacritic ${esc(m.metacritic)}`].filter(Boolean).join(' <span class="sub">·</span> ')] : null,
+  ].filter(r => r && r[1] !== null);
+  setHTML(dl, rows.map(([k, v]) => `<div class="kv"><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join(''));
+}
+
+function renderShots(g, m) {
+  const sec = $('#g-shots');
+  const n = m?.status === 'ok' ? m.shots : 0;
+  sec.hidden = !n;
+  setHTML($('#g-shots-row'), Array.from({ length: n }, (_, i) =>
+    `<button type="button" class="shot" data-shot-open="${i}" aria-label="Screenshot ${i + 1}">` +
+    `<img data-role="shot" alt="" loading="lazy" decoding="async" draggable="false" src="${esc(shotUrl(g, i, 'thumb'))}"></button>`).join(''));
+}
+
+function wallpaperChoice(g, m) {
+  if (!g.edits.hero) return 'default';
+  return m?.wallpaper && m.wallpaper !== 'default' ? m.wallpaper : 'custom';
+}
+
+function renderWallpapers(g, m) {
+  const n = m?.status === 'ok' ? m.shots : 0;
+  const choice = wallpaperChoice(g, m);
+  const tile = (key, label, src) =>
+    `<button type="button" class="wp-tile${choice === key ? ' on' : ''}" data-wp="${key}" aria-pressed="${choice === key}">` +
+    `${src ? `<img data-role="wp" alt="" loading="lazy" decoding="async" draggable="false" src="${esc(src)}">` : ''}<span class="wp-name">${esc(label)}</span></button>`;
+  const html = tile('default', 'Default', imgUrl('hero', { id: g.id, auto: 1, v: g.art_v || '' })) +
+    Array.from({ length: n }, (_, i) => tile(`shot:${i}`, `Screenshot ${i + 1}`, shotUrl(g, i, 'thumb'))).join('') +
+    (choice === 'custom' ? tile('custom', 'Your picture', artUrl(g, 'hero')) : '') +
+    `<button type="button" class="wp-tile add" data-wp="add"><span>${I.plus}Custom…</span></button>`;
+  const row = $('#g-wp');
+  keepFocus(row, () => setHTML(row, html));
+}
+
+function renderSessions(d, error) {
+  const ul = $('#g-sessions');
+  if (!ul) return;
+  if (!d) {
     setHTML(ul, `<li class="muted">${esc(error || 'Loading…')}</li>`);
     return;
   }
@@ -865,18 +1570,63 @@ function renderDetailExtra(error) {
   setHTML(ul, hist.length
     ? hist.slice(0, 6).map(h => `<li><span>${esc(fmtWhen(h.start))}</span><span>${esc(fmtDur(h.seconds))}</span></li>`).join('')
     : '<li class="muted">No sessions yet. Game Hub counts the time while a game runs, even if you start it somewhere else.</li>');
-  const facts = [
+}
+
+function renderTech(d) {
+  const dl = $('#g-tech');
+  if (!dl) return;
+  if (!d) {
+    setHTML(dl, '<div class="kv"><dt>Starts with</dt><dd><span class="sub">…</span></dd></div>');
+    return;
+  }
+  const rows = [
     ['Starts with', `<code>${esc(d.launch_desc)}</code>`],
-    d.profiles.length ? ['Profiles', d.profiles.map(p => esc(p.name)).join(', ')] : null,
-    ['Folder', d.install_dir ? `<code>${esc(d.install_dir)}</code>${d.folder_exists ? ' <button type="button" class="link" data-act="folder">Open</button>' : ''}` : '<span class="muted">Unknown</span>'],
+    d.profiles.length ? ['Profiles', esc(d.profiles.map(p => p.name).join(', '))] : null,
+    ['Folder', d.install_dir ? `<code>${esc(d.install_dir)}</code>${d.folder_exists ? ' <button type="button" class="link" data-act="folder">Open</button>' : ''}` : '<span class="sub">Unknown</span>'],
     d.found_in ? ['Found in', /[\\/]/.test(d.found_in) ? `<code>${esc(d.found_in)}</code>` : esc(d.found_in)] : null,
     d.steam_appid ? ['Steam app', esc(d.steam_appid)] : null,
     ['Something off?', '<button type="button" class="link" data-act="inspect">Inspect this game</button>'],
   ].filter(Boolean);
-  setHTML(dl, facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join(''));
+  setHTML(dl, rows.map(([k, v]) => `<div class="kv"><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join(''));
 }
 
-/* ---- launchers page ---- */
+/* ---- scrolling: the art dims, the title drifts up, and a compact header takes over ---- */
+
+let scrollRaf = 0;
+function onScroll(now) {
+  const run = () => {
+    scrollRaf = 0;
+    const y = content.scrollTop;
+    body.classList.toggle('scrolled', y > 8);
+    if (state.page === 'game') {
+      const top = $('#view-game .g-top');
+      const fold = top ? top.offsetHeight : innerHeight;
+      const sp = Math.min(1, Math.max(0, y / (fold * 0.8))).toFixed(3);
+      backdropEl.style.setProperty('--sp', sp);
+      $('#view-game').style.setProperty('--sp', sp);
+      setSticky(!!top && y > fold - 110);
+    } else {
+      backdropEl.style.setProperty('--sp', '0');
+      setSticky(false);
+    }
+  };
+  if (now === true) {
+    cancelAnimationFrame(scrollRaf);
+    run();
+  } else if (!scrollRaf) {
+    scrollRaf = requestAnimationFrame(run);
+  }
+}
+
+function setSticky(show) {
+  const st = $('#sticky');
+  if (st.classList.contains('show') === show && st.inert === !show) return;
+  st.classList.toggle('show', show);
+  st.inert = !show;
+  st.setAttribute('aria-hidden', String(!show));
+}
+
+/* ---------------- the launchers page ---------------- */
 
 function launcherTile(l) {
   const on = !!state.running[l.key];
@@ -887,7 +1637,7 @@ function launcherTile(l) {
     ? `<div class="lactions"><button type="button" class="btn sm" data-lact="open" data-key="${esc(l.key)}"${busy}>Open</button>` +
       (on ? `<button type="button" class="btn sm danger" data-lact="close" data-key="${esc(l.key)}"${busy}>Close</button>` : '') + '</div>'
     : '';
-  return `<div class="ltile${l.installed ? '' : ' missing'}" style="--lc:${esc(l.color)}"><div class="badge">${esc(l.short)}</div>` +
+  return `<div class="ltile${l.installed ? '' : ' missing'}${on ? ' on' : ''}" style="--lc:${esc(l.color)}"><div class="badge">${esc(l.short)}</div>` +
     `<div class="linfo"><div class="lname">${esc(l.name)}</div><div class="lmeta">${meta}${games}</div></div>${actions}</div>`;
 }
 
@@ -906,7 +1656,7 @@ function renderLaunchers() {
     ? ` After you stop playing, launchers Game Hub opened for that game close ${s.auto_close_delay ? `${esc(fmtDelay(s.auto_close_delay))} later` : 'right away'}.`
     : '';
   setHTML($('#launchers-hint'), `Open or close any launcher from here. Closing a launcher can also close a game you started from it.${auto} ` +
-    `<button type="button" class="link" data-goto="settings">${s.auto_close ? 'Change' : 'Close them automatically after playing'}</button>`);
+    `<button type="button" class="link" data-goto="launchers">${s.auto_close ? 'Change' : 'Close them automatically after playing'}</button>`);
   const errs = state.errors;
   $('#scan-errors').hidden = !errs.length;
   setHTML($('#scan-errors'), errs.length ? `<b>Some launchers couldn't be read</b>${errs.map(e => `<div>${esc(e)}</div>`).join('')}` : '');
@@ -924,13 +1674,47 @@ async function launcherAction(key, what) {
   }, 1500);
 }
 
-/* ---- settings page ---- */
+/* ---------------- the settings page ---------------- */
 
 const toggleRow = (key, on, title, sub = '', cls = '', disabled = false) =>
   `<label class="srow ${cls}"><div class="stext"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div>` +
   `<div class="ctl"><span class="switch"><input type="checkbox" data-set="${key}"${on ? ' checked' : ''}${disabled ? ' disabled' : ''}><span></span></span></div></label>`;
 const ctlRow = (title, sub, ctl, cls = '') =>
   `<div class="srow ${cls}"><div class="stext"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div><div class="ctl">${ctl}</div></div>`;
+
+const STEAM_KEY_URL = 'https://steamcommunity.com/dev/apikey';
+const STEAM_PRIVACY_URL = 'https://steamcommunity.com/my/edit/settings';
+
+/* The Status line in Settings → Steam friends (updated in place, so typing in the boxes above is never lost). */
+function friendsStatusHTML() {
+  const fr = state.friends;
+  const sum = state.info?.friends || {};
+  const status = fr ? friendsStatus(fr) : !friendsOn() ? 'off' : sum.status && sum.status !== 'unknown' ? sum.status : friendsStatus(null);
+  const me = fr ? fr.me : null;
+  const meName = me?.name || sum.me || '';
+  const count = fr ? (fr.friends || []).length : sum.count || 0;
+  const online = fr ? fr.online || 0 : sum.online || 0;
+  const playing = fr ? fr.playing || 0 : sum.playing || 0;
+  let text;
+  if (status === 'ok') {
+    text = `<span class="ok-t">Connected</span>${meName ? ` as <b>${esc(meName)}</b>` : ''} · ${plural(count, 'friend')}, ${online.toLocaleString()} online, ${playing.toLocaleString()} playing` +
+      (state.demo ? ' <span class="muted">(made-up demo friends)</span>' : '');
+  } else if (status === 'off') {
+    text = 'Turned off.';
+  } else if (status === 'no_key') {
+    text = 'Add your key above to see your friends.';
+  } else if (status === 'loading') {
+    text = 'Asking Steam…';
+  } else {
+    text = `<span class="bad-t">${esc(friendsProblem({ status }).text)}</span>`;
+  }
+  return `${me ? avatarHTML(me) : ''}<span>${text}</span>`;
+}
+
+function updateFriendsStatus() {
+  const el = $('#fr-status');
+  if (el) setHTML(el, friendsStatusHTML());
+}
 
 function renderSettings() {
   const sec = $('#view-settings');
@@ -966,8 +1750,40 @@ function renderSettings() {
     lchips ? ctlRow('Which launchers', '', `<div class="chips">${lchips}</div>`, 'col') : '',
   ].join('');
 
+  const fsum = info.friends || {};
+  const fstat = friendsStatus(state.friends || (fsum.status && fsum.status !== 'unknown' ? fsum : null));
+  const steamTag = !s.steam_key_set ? ''
+    : fstat === 'bad_key' ? '<span class="tag bad">Key rejected</span>'
+      : fstat === 'ok' || fstat === 'private' ? '<span class="tag ok">Working</span>' : '<span class="tag">Saved</span>';
+  const local = fsum.accounts || [];
+  const accSub = s.steam_id
+    ? `Using the profile you entered.${fstat === 'no_account' ? " <span class=\"bad-t\">Steam couldn't find it: check the link.</span>" : ''}`
+    : local.length
+      ? `Found on this PC: <b>${esc(local[0].name)}</b>, the account last signed in to Steam. To use another one, paste its profile link.`
+      : 'No Steam account found on this PC. Paste your profile link, like steamcommunity.com/id/yourname, or your SteamID64.';
+  const friends = [
+    toggleRow('friends', s.friends, 'Show your Steam friends',
+      "Who's online and what they're playing: next to your games, on each game's page and in the bar on the right."),
+    ctlRow(`Steam Web API key ${steamTag}`,
+      'Free, from Steam. It asks for a domain name: type anything, like <code>localhost</code>. The key stays on this PC and only reads public profile info. ' +
+      '<button type="button" class="link" data-sact="steam-key-site">Get a key (steamcommunity.com/dev/apikey)</button>',
+      `<input type="password" id="steam-key" autocomplete="off" spellcheck="false" placeholder="${s.steam_key_set ? esc(s.steam_key_hint || 'Key saved') : 'Paste your key'}" aria-label="Steam Web API key">` +
+      '<button type="button" class="btn sm" data-sact="steam-key-save">Save</button>' +
+      (s.steam_key_set ? '<button type="button" class="btn sm ghost" data-sact="steam-key-clear">Remove</button>' : '')),
+    ctlRow('Your Steam profile', accSub,
+      `<input type="text" id="steam-id" value="${esc(s.steam_id || '')}" spellcheck="false" autocomplete="off" placeholder="steamcommunity.com/id/yourname" aria-label="Your Steam profile link or SteamID64">` +
+      '<button type="button" class="btn sm" data-sact="steam-id-save">Save</button>' +
+      (s.steam_id ? `<button type="button" class="btn sm ghost" data-sact="steam-id-clear">${local.length ? "Use this PC's" : 'Clear'}</button>` : ''), 'col'),
+    `<div class="srow"><div class="stext"><b>Status</b><div class="fr-status" id="fr-status">${friendsStatusHTML()}</div></div>` +
+      '<div class="ctl"><button type="button" class="btn sm" data-sact="friends-check">Check now</button></div></div>',
+    ctlRow('Privacy', 'Steam only shares your friends list when it is public: Edit Profile → Privacy Settings → Friends List → Public.',
+      '<button type="button" class="btn sm" data-sact="steam-privacy">Open privacy settings</button>'),
+  ].join('');
+
   const keyTag = { unknown: '<span class="tag">Saved</span>', ok: '<span class="tag ok">Working</span>', bad: '<span class="tag bad">Key rejected</span>' }[info.sgdb_status] || '';
   const artwork = [
+    toggleRow('game_info', s.game_info, 'Game info from the Steam store',
+      "Descriptions, developers, genres and screenshots on each game's page. Games from other launchers are matched by name."),
     ctlRow(`SteamGridDB key ${keyTag}`,
       "Free. Gets covers, backgrounds and logos that Steam doesn't have: Epic, EA, Ubisoft, Battle.net, Riot, Xbox and your own games. " +
       '<button type="button" class="link" data-sact="sgdb-site">Get a key (steamgriddb.com → Preferences → API)</button>',
@@ -981,8 +1797,8 @@ function renderSettings() {
     `<button type="button" class="theme-opt${s.theme === id ? ' on' : ''}" data-theme-opt="${id}" aria-pressed="${s.theme === id}"><span class="sw" style="background:linear-gradient(135deg, ${bg} 0 58%, ${panel} 58% 100%)"></span>${esc(label)}</button>`).join('');
   const accent = s.accent || '';
   const swatches = ACCENTS.map(([c, label]) =>
-    `<button type="button" class="swatch${accent === c ? ' on' : ''}" data-accent="${c}" style="--c:${c || '#8b6cff'}" title="${label}" aria-label="${label}" aria-pressed="${accent === c}"></button>`).join('') +
-    `<input type="color" data-accent-custom value="${esc(accent || '#8b6cff')}" title="Any color" aria-label="Pick any color">`;
+    `<button type="button" class="swatch${accent === c ? ' on' : ''}" data-accent="${c}" style="--c:${c || '#8b6cff'}" data-tip="${label}" aria-label="${label}" aria-pressed="${accent === c}"></button>`).join('') +
+    `<input type="color" data-accent-custom value="${esc(accent || '#8b6cff')}" data-tip="Any color" aria-label="Pick any color">`;
   const appearance = [
     ctlRow('Theme', '', `<div class="themes">${themes}</div>`),
     ctlRow('Accent color', '', `<div class="swatches">${swatches}</div>`),
@@ -1019,30 +1835,27 @@ function renderSettings() {
   ].join('');
 
   const html = `<div class="view-head"><h1>Settings</h1></div>
-    <section class="sgroup"><h2>General</h2>${general}</section>
-    <section class="sgroup"><h2>Launchers</h2>${launchers}</section>
-    <section class="sgroup"><h2>Artwork</h2>${artwork}</section>
-    <section class="sgroup"><h2>Appearance</h2>${appearance}</section>
-    <section class="sgroup"><h2>Scripts</h2><p class="muted">Run a program or .bat file around every game: switch HDR on, close a chat app, start a recorder. Each game can also have its own (Edit → Advanced). Your script gets GAME_NAME, GAME_ID, LAUNCHER, INSTALL_DIR, PROFILE and SESSION_SECONDS.</p>
+    <section class="sgroup" id="s-general"><h2>General</h2>${general}</section>
+    <section class="sgroup" id="s-launchers"><h2>Launchers</h2>${launchers}</section>
+    <section class="sgroup" id="s-friends"><h2>Steam friends</h2>${friends}</section>
+    <section class="sgroup" id="s-artwork"><h2>Artwork and game info</h2>${artwork}</section>
+    <section class="sgroup" id="s-appearance"><h2>Appearance</h2>${appearance}</section>
+    <section class="sgroup" id="s-scripts"><h2>Scripts</h2><p class="muted">Run a program or .bat file around every game: switch HDR on, close a chat app, start a recorder. Each game can also have its own (Edit → Advanced). Your script gets GAME_NAME, GAME_ID, LAUNCHER, INSTALL_DIR, PROFILE and SESSION_SECONDS.</p>
       ${scriptRow('script_before', 'Before any game starts')}${scriptRow('script_after', 'After you stop playing')}</section>
-    <section class="sgroup"><h2>Your data</h2><p class="muted">Favorites, playtime, edits and settings. Put this folder in OneDrive or Dropbox to have the same library on every PC.</p>${data}</section>
-    <section class="sgroup"><h2>About</h2>${about}</section>`;
+    <section class="sgroup" id="s-data"><h2>Your data</h2><p class="muted">Favorites, playtime, edits and settings. Put this folder in OneDrive or Dropbox to have the same library on every PC.</p>${data}</section>
+    <section class="sgroup" id="s-about"><h2>About</h2>${about}</section>`;
   keepFocus(sec, () => setHTML(sec, html));
 }
 
-function keepFocus(container, fn) {
-  const a = document.activeElement;
-  let sel = null;
-  if (a && a !== document.body && container.contains(a)) {
-    for (const attr of ['data-set', 'data-sact', 'data-theme-opt', 'data-accent', 'data-close-launcher', 'data-browse-set', 'id']) {
-      if (a.hasAttribute(attr)) {
-        sel = `[${attr}="${CSS.escape(a.getAttribute(attr))}"]`;
-        break;
-      }
-    }
-  }
-  fn();
-  if (sel) container.querySelector(sel)?.focus({ preventScroll: true });
+function jumpToSection(name) {
+  const el = $(`#s-${CSS.escape(name)}`);
+  if (!el) return;
+  el.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+  el.classList.remove('flash');
+  void el.offsetWidth;                       // restart the glow
+  el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 1900);
+  if (kbdMode || padMode) $('input, select, button', el)?.focus({ preventScroll: true });
 }
 
 function applyAppearance() {
@@ -1064,6 +1877,14 @@ async function saveSettings(changes, extra = {}, okMessage = '') {
     toast(err.message, 'error');
   }
   applyAppearance();
+  if (ok && ['friends', 'steam_key', 'steam_id'].some(k => k in changes)) {
+    state.friends = null;                    // start over: a new key or account is a new list
+    loadFriends(true);
+  }
+  if (ok && 'game_info' in changes) {
+    state.metas.clear();
+    state.detailKey = '';
+  }
   if (state.page === 'settings') renderSettings();
   if (state.page === 'launchers') renderLaunchers();
   return ok;
@@ -1085,6 +1906,7 @@ async function changeDataDir(path) {
     toast(`Game Hub now saves your library in ${r.data_dir}`, 'ok');
     await Promise.all([loadLibrary({ quiet: true }), loadSettings()]);
     applyAppearance();
+    loadFriends(true);
     if (state.page === 'settings') renderSettings();
   } catch (err) {
     sound('error');
@@ -1158,7 +1980,7 @@ async function removeCustom(g) {
     state.games = state.games.filter(x => x.id !== g.id);
     state.byId.delete(g.id);
     state.launchers = state.launchers.map(l => l.key === 'custom' ? { ...l, games: Math.max(0, l.games - 1) } : l);
-    if (state.page === 'detail' && state.detailId === g.id) back();
+    if (state.page === 'game' && state.gameId === g.id) go('game', {}, true);
     else render();
     toast(`Removed ${g.name}`, 'ok');
   }
@@ -1172,25 +1994,154 @@ async function refreshArt(g) {
 }
 
 function surprise() {
-  const list = filteredGames().filter(g => !state.playing[g.id]);
-  const pool = list.length ? list : viewGames('all');
-  if (!pool.length) return;
-  const g = pool[Math.floor(Math.random() * pool.length)];
-  openDetail(g.id);
+  const base = state.page === 'library' ? filteredGames() : viewGames('all');
+  const pool = base.filter(g => !state.playing[g.id] && g.id !== state.gameId);
+  const list = pool.length ? pool : viewGames('all');
+  if (!list.length) return;
+  const g = list[Math.floor(Math.random() * list.length)];
+  openGame(g.id);
   toast(`How about ${g.name}?`);
 }
 
-/* ---------------- menu ---------------- */
+function gameAction(g, a, btn) {
+  switch (a) {
+    case 'play': return play(g);
+    case 'profiles': return toggleMenu(g, btn, 'profiles');
+    case 'fav': return toggleFav(g);
+    case 'edit': return openEdit(g);
+    case 'menu': return toggleMenu(g, btn);
+    case 'folder': return act('/api/open-folder', { id: g.id });
+    case 'inspect': return openInspect(g);
+    case 'friends': return togglePop(btn);
+    case 'store':
+      return act('/api/store-page', { id: g.id }).then(r => {
+        if (r) toast(state.demo ? "Demo mode: Steam isn't really opened" : `Opening ${g.name} in the Steam store…`, 'ok');
+      });
+    case 'more-about': {
+      const sec = $('#g-about');
+      const open = sec.classList.toggle('open');
+      btn.textContent = open ? 'Show less' : 'Read more';
+      if (!open) sec.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+}
+
+/* ---- wallpaper: the usual background, one of the screenshots, or your own picture ---- */
+
+let wpFor = null;
+
+async function setWallpaper(g, choice) {
+  if (choice === 'add') {
+    openWallpaper(g);
+    return false;
+  }
+  const m = state.metas.get(g.id);
+  if (choice === 'custom' || choice === wallpaperChoice(g, m)) return false;
+  const shot = choice === 'default' ? 'default' : Number(choice.split(':')[1]);
+  const r = await act('/api/wallpaper', { id: g.id, shot });
+  if (!r) return false;
+  updateGame(r);
+  if (m) m.wallpaper = choice;
+  sound('select');
+  render();
+  return true;
+}
+
+function openWallpaper(g) {
+  wpFor = g.id;
+  const f = $('#form-wallpaper');
+  f.reset();
+  $('.form-error', f).hidden = true;
+  if (wallpaperChoice(g, state.metas.get(g.id)) === 'custom') field(f, 'hero').value = g.edits.hero;
+  $('#dlg-wallpaper').showModal();
+  field(f, 'hero').focus();
+}
+
+$('#form-wallpaper').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.currentTarget;
+  const hero = field(f, 'hero').value.trim();
+  if (!hero) return showError(f, 'Choose a picture, or paste a link to one.');
+  const btn = $('button[type=submit]', f);
+  btn.disabled = true;
+  try {
+    const g = await api('/api/edit', { id: wpFor, hero });
+    updateGame(g);
+    const m = state.metas.get(g.id);
+    if (m) m.wallpaper = 'custom';
+    $('#dlg-wallpaper').close();
+    render();
+    toast('Wallpaper changed', 'ok');
+  } catch (err) {
+    showError(f, err.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* ---- screenshots, full size ---- */
+
+let shotAt = 0;
+
+function shotInfo() {
+  const g = gameById(state.gameId);
+  const m = g && state.metas.get(g.id);
+  return g && m?.status === 'ok' && m.shots ? { g, m, n: m.shots } : null;
+}
+
+function showShot(n) {
+  const x = shotInfo();
+  if (!x) return;
+  shotAt = ((n % x.n) + x.n) % x.n;
+  const img = $('#shot-img');
+  img.src = shotUrl(x.g, shotAt, 'full');
+  img.alt = `${x.g.name}, screenshot ${shotAt + 1}`;
+  $('#shot-caption').textContent = `${x.g.name} · ${shotAt + 1} of ${x.n}`;
+  const mine = wallpaperChoice(x.g, x.m) === `shot:${shotAt}`;
+  const b = $('#shot-wallpaper');
+  b.textContent = mine ? 'Your wallpaper ✓' : 'Use as wallpaper';
+  b.disabled = mine;
+  for (const v of $$('#dlg-shot .vnav')) v.hidden = x.n < 2;
+  if (x.n > 1) new Image().src = shotUrl(x.g, (shotAt + 1) % x.n, 'full');    // the next one is ready when you get there
+}
+
+function openShot(n) {
+  if (!shotInfo()) return;
+  showShot(n);
+  $('#dlg-shot').showModal();
+  $('#dlg-shot .vnav.next:not([hidden])')?.focus({ preventScroll: true });
+}
+
+function stepShot(step) {
+  showShot(shotAt + step);
+  sound('move');
+}
+
+$('#dlg-shot').addEventListener('click', e => {
+  const b = e.target.closest('[data-shot]');
+  if (b) stepShot(Number(b.dataset.shot));
+});
+
+$('#shot-wallpaper').addEventListener('click', async () => {
+  const x = shotInfo();
+  if (x && await setWallpaper(x.g, `shot:${shotAt}`)) {
+    toast('Wallpaper changed', 'ok');
+    showShot(shotAt);
+  }
+});
+
+/* ---------------- the ⋯ menu ---------------- */
 
 let menuFor = null, menuKind = '', menuAnchor = null;
 
 function openMenu(g, anchor, x, y, kind = 'full') {
   const m = $('#menu');
+  closePop();
   menuFor = g.id;
   menuKind = kind;
   menuAnchor = anchor || document.activeElement;
-  const mi = (act, icon, label, extra = '') =>
-    `<button type="button" role="menuitem" data-mact="${act}"${extra}>${icon}<span>${esc(label)}</span></button>`;
+  const mi = (a, icon, label, extra = '') =>
+    `<button type="button" role="menuitem" data-mact="${a}"${extra}>${icon}<span>${esc(label)}</span></button>`;
   const profiles = g.profiles.map(p => mi('profile', I.sliders, p.name, ` data-pid="${esc(p.id)}"`)).join('');
   let html;
   if (kind === 'profiles') {
@@ -1198,7 +2149,7 @@ function openMenu(g, anchor, x, y, kind = 'full') {
   } else {
     html = mi('play', I.playO, state.playing[g.id] ? 'Playing now' : 'Play') +
       (profiles ? `<div class="mh">Play with</div>${profiles}` : '') + '<hr>' +
-      (state.page === 'detail' && state.detailId === g.id ? '' : mi('details', I.info, 'Details')) +
+      (state.page === 'game' && state.gameId === g.id ? '' : mi('details', I.info, 'Open game page')) +
       mi('fav', I.star, g.favorite ? 'Remove from favorites' : 'Add to favorites') +
       mi('edit', I.pencil, 'Edit…') +
       (g.install_dir ? mi('folder', I.folder, 'Open folder') : '') +
@@ -1252,7 +2203,7 @@ $('#menu').addEventListener('click', e => {
   switch (b.dataset.mact) {
     case 'play': return play(g);
     case 'profile': return play(g, b.dataset.pid);
-    case 'details': return openDetail(g.id);
+    case 'details': return openGame(g.id);
     case 'fav': return toggleFav(g);
     case 'edit': return openEdit(g);
     case 'folder': return act('/api/open-folder', { id: g.id });
@@ -1264,10 +2215,9 @@ $('#menu').addEventListener('click', e => {
 });
 
 document.addEventListener('pointerdown', e => {
-  if ($('#menu').hidden || e.target.closest('#menu, [data-act="menu"], [data-act="profiles"]')) return;
-  closeMenu();
+  if (!$('#menu').hidden && !e.target.closest('#menu, [data-act="menu"], [data-act="profiles"]')) closeMenu();
+  if (!$('#pop').hidden && !e.target.closest('#pop, #dock, #me-btn, [data-act="friends"]')) closePop();
 }, true);
-content.addEventListener('scroll', () => closeMenu(), { passive: true });
 addEventListener('blur', () => closeMenu());
 
 /* ---------------- dialogs ---------------- */
@@ -1307,8 +2257,8 @@ $('#form-add').addEventListener('submit', async e => {
     state.launchers = state.launchers.map(l => l.key === g.launcher ? { ...l, games: l.games + 1, installed: true } : l);
     searchBox.value = '';
     state.search = '';
-    if (state.page === 'games' && state.view === 'all') render();
-    else go('games', { view: 'all' });
+    if (state.page === 'library' && state.view === 'all' && !state.store) render();
+    else go('library', { view: 'all', store: '' });
     requestAnimationFrame(() => {
       const el = $(`#grid .card[data-id="${CSS.escape(g.id)}"]`);
       if (!el) return;
@@ -1335,7 +2285,7 @@ function profileRow(p = {}) {
   div.innerHTML =
     `<input class="p-name" maxlength="60" placeholder="Name, e.g. Windowed" value="${esc(p.name || '')}" aria-label="Profile name">` +
     `<input class="p-value" placeholder="-windowed -w 1600 -h 900" value="${esc(p.launch || p.args || '')}" spellcheck="false" aria-label="Options or command">` +
-    `<button type="button" class="x" title="Remove this profile" aria-label="Remove this profile">${I.x}</button>`;
+    `<button type="button" class="x" data-tip="Remove this profile" aria-label="Remove this profile">${I.x}</button>`;
   return div;
 }
 
@@ -1390,10 +2340,11 @@ $('#form-edit').addEventListener('submit', async e => {
   const btn = $('button[type=submit]', f);
   btn.disabled = true;
   try {
+    const before = gameById(editing);
     const g = await api('/api/edit', body);
-    const i = state.games.findIndex(x => x.id === g.id);
-    if (i >= 0) state.games[i] = g;
-    state.byId.set(g.id, g);
+    updateGame(g);
+    const m = state.metas.get(g.id);
+    if (m && (before?.edits.hero || '') !== (g.edits.hero || '')) m.wallpaper = g.edits.hero ? 'custom' : 'default';
     $('#dlg-edit').close();
     render();
     toast('Saved', 'ok');
@@ -1409,7 +2360,7 @@ $('#form-edit').addEventListener('submit', async e => {
 let inspectData = null;
 
 function renderInspect(x) {
-  const kv = list => `<dl class="kv">${list.filter(Boolean).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>`;
+  const kv = list => `<dl class="ikv">${list.filter(Boolean).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>`;
   const code = v => (v || v === 0) ? `<code>${esc(v)}</code>` : '<span class="muted">none</span>';
   const okBad = (ok, a, b) => `<span class="${ok ? 'ok-t' : 'bad-t'}">${esc(ok ? a : b)}</span>`;
   const section = (title, body) => `<section><h3>${esc(title)}</h3>${body}</section>`;
@@ -1488,7 +2439,7 @@ $('#inspect-copy').addEventListener('click', async () => {
   toast('Copied. Paste it wherever you need help.', 'ok');
 });
 
-/* ---- file pickers (Windows) ---- */
+/* ---- Close buttons and file pickers (Windows) in every dialog ---- */
 
 document.addEventListener('click', async e => {
   const closer = e.target.closest('[data-close]');
@@ -1512,20 +2463,10 @@ document.addEventListener('click', async e => {
 
 /* ---------------- wiring ---------------- */
 
-$('#nav-library').addEventListener('click', e => {
-  const b = e.target.closest('[data-view]');
-  if (b) go('games', { view: b.dataset.view });
+$('.rail').addEventListener('click', e => {
+  const b = e.target.closest('[data-nav]');
+  if (b) go(b.dataset.nav, {});
 });
-$('#nav-launchers').addEventListener('click', e => {
-  const b = e.target.closest('[data-view]');
-  if (b) go('games', { view: b.dataset.view });
-});
-$('#now-list').addEventListener('click', e => {
-  const b = e.target.closest('[data-detail]');
-  if (b) openDetail(b.dataset.detail);
-});
-$('#btn-manage').addEventListener('click', () => go('launchers'));
-$('#btn-settings').addEventListener('click', () => go('settings'));
 $('#btn-add').addEventListener('click', openAdd);
 $('#btn-random').addEventListener('click', surprise);
 
@@ -1535,7 +2476,7 @@ $('#btn-rescan').addEventListener('click', async () => {
   b.disabled = true;
   b.classList.add('spin');
   state.scanning = true;
-  if (state.page === 'games') $('#scanning').hidden = false;
+  renderStatus();
   const before = state.games.length;
   const d = await loadLibrary({ rescan: true });
   b.disabled = false;
@@ -1546,34 +2487,112 @@ $('#btn-rescan').addEventListener('click', async () => {
   }
 });
 
-$('#empty').addEventListener('click', e => {
-  const a = e.target.closest('[data-empty]')?.dataset.empty;
-  if (a === 'add') openAdd();
-  else if (a === 'rescan') $('#btn-rescan').click();
-  else if (a === 'clear') {
-    searchBox.value = '';
-    applySearch();
-    searchBox.focus();
+$('#switcher').addEventListener('click', e => {
+  const b = e.target.closest('.sw-item[data-id]');
+  if (b) openGame(b.dataset.id, { replace: state.page === 'game' });
+});
+$('#switcher').addEventListener('contextmenu', e => {
+  const b = e.target.closest('.sw-item[data-id]');
+  const g = b && gameById(b.dataset.id);
+  if (!g) return;
+  e.preventDefault();
+  openMenu(g, b);
+});
+$('#now-chip').addEventListener('click', e => {
+  const id = e.currentTarget.dataset.id;
+  if (id) openGame(id);
+});
+$('#me-btn').addEventListener('click', e => {
+  if (friendsReady()) togglePop(e.currentTarget);
+  else go('settings', { section: 'friends' });
+});
+
+$('#dock').addEventListener('click', e => {
+  const t = e.target.closest('[data-sid], [data-dock], #dock-head');
+  if (!t) return;
+  if (t.dataset.sid) return openFriend(t.dataset.sid);
+  if (t.dataset.dock === 'setup') return go('settings', { section: 'friends' });
+  togglePop(t);
+});
+
+$('#pop').addEventListener('click', e => {
+  const t = e.target.closest('[data-sid], [data-pop]');
+  if (!t) return;
+  if (t.dataset.sid) return openFriend(t.dataset.sid);
+  switch (t.dataset.pop) {
+    case 'refresh':
+      t.disabled = true;
+      loadFriends(true).then(() => { if (t.isConnected) t.disabled = false; });
+      return;
+    case 'settings':
+      closePop();
+      return go('settings', { section: 'friends' });
+    case 'privacy':
+      return act('/api/open-url', { url: STEAM_PRIVACY_URL });
   }
 });
 
-/* Cards and list rows: click opens the game's page; the round button plays right away. */
+$('#pills').addEventListener('click', e => {
+  const b = e.target.closest('[data-store]');
+  if (b && b.dataset.store !== state.store) {
+    sound('move');
+    setFilter({ store: b.dataset.store });
+  }
+});
+$('#filter').addEventListener('change', e => setFilter({ view: e.target.value }));
+
+function emptyAction(a) {
+  if (a === 'add') openAdd();
+  else if (a === 'rescan') $('#btn-rescan').click();
+  else if (a === 'clear') {
+    clearSearch();
+    searchBox.focus();
+  } else if (a === 'filters') setFilter({ store: '', view: 'all' });
+  else if (a === 'friends') go('settings', { section: 'friends' });
+  else if (a === 'library') go('library', { view: 'all', store: '' });
+}
+
+/* Cards and list rows open the game's page (the round button plays right away); the game page's own buttons. */
 content.addEventListener('click', e => {
   const item = e.target.closest('.card[data-id], tr.lrow[data-id]');
-  if (!item) return;
-  const g = gameById(item.dataset.id);
+  if (item) {
+    const g = gameById(item.dataset.id);
+    if (!g) return;
+    const btn = e.target.closest('[data-act]');
+    const a = btn?.dataset.act;
+    if (a === 'play') return play(g);
+    if (a === 'fav') return toggleFav(g);
+    if (a === 'menu') return toggleMenu(g, btn);
+    return openGame(g.id);
+  }
+  const em = e.target.closest('[data-empty]');
+  if (em) return emptyAction(em.dataset.empty);
+  if (state.page !== 'game') return;
+  const g = gameById(state.gameId);
+  const t = e.target.closest('[data-act], [data-wp], [data-shot-open]');
+  if (!g || !t) return;
+  if (t.dataset.wp) {
+    setWallpaper(g, t.dataset.wp).then(ok => {
+      if (ok) toast(t.dataset.wp === 'default' ? 'Back to the usual background' : 'Wallpaper changed', 'ok');
+    });
+  } else if (t.dataset.shotOpen) {
+    openShot(Number(t.dataset.shotOpen));
+  } else {
+    gameAction(g, t.dataset.act, t);
+  }
+});
+
+$('#sticky').addEventListener('click', e => {
+  const g = gameById(state.gameId);
   if (!g) return;
-  const btn = e.target.closest('[data-act]');
-  const a = btn?.dataset.act;
-  if (a === 'play') return play(g);
-  if (a === 'fav') return toggleFav(g);
-  if (a === 'menu') return toggleMenu(g, btn);
-  openDetail(g.id);
+  const b = e.target.closest('[data-act]');
+  if (b) gameAction(g, b.dataset.act, b);
+  else content.scrollTo({ top: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
 });
 
 content.addEventListener('contextmenu', e => {
   const item = e.target.closest('.card[data-id], tr.lrow[data-id]');
-  const g = item ? gameById(item.dataset.id) : state.page === 'detail' && e.target.closest('.hero') ? gameById(state.detailId) : null;
+  const g = item ? gameById(item.dataset.id) : state.page === 'game' && e.target.closest('.g-top') ? gameById(state.gameId) : null;
   if (!g) return;
   e.preventDefault();
   if (!e.clientX && !e.clientY) openMenu(g, item || e.target);     // the keyboard's menu key
@@ -1586,36 +2605,24 @@ content.addEventListener('keydown', e => {
   const g = gameById(item.dataset.id);
   if (e.key === 'Enter') {
     e.preventDefault();
-    openDetail(g.id);
+    openGame(g.id);
   } else if (e.key === ' ') {
     e.preventDefault();
     play(g);
   }
 });
 
-$('#view-detail').addEventListener('click', e => {
-  const b = e.target.closest('[data-act]');
-  if (!b) return;
-  if (b.dataset.act === 'back') return back();
-  const g = gameById(state.detailId);
-  if (!g) return;
-  switch (b.dataset.act) {
-    case 'play': return play(g);
-    case 'profiles': return toggleMenu(g, b, 'profiles');
-    case 'fav': return toggleFav(g);
-    case 'edit': return openEdit(g);
-    case 'menu': return toggleMenu(g, b);
-    case 'folder': return act('/api/open-folder', { id: g.id });
-    case 'inspect': return openInspect(g);
-  }
-});
+content.addEventListener('scroll', () => {
+  onScroll();
+  closeMenu();
+}, { passive: true });
 
 $('#view-launchers').addEventListener('click', e => {
   const t = e.target.closest('[data-lact], [data-view-launcher], [data-goto]');
   if (!t) return;
   if (t.dataset.lact) launcherAction(t.dataset.key, t.dataset.lact);
-  else if (t.dataset.viewLauncher) go('games', { view: `launcher:${t.dataset.viewLauncher}` });
-  else if (t.dataset.goto) go(t.dataset.goto);
+  else if (t.dataset.viewLauncher) go('library', { view: 'all', store: t.dataset.viewLauncher });
+  else if (t.dataset.goto) go('settings', { section: t.dataset.goto });
 });
 
 $('#btn-close-all').addEventListener('click', async () => {
@@ -1628,7 +2635,7 @@ $('#btn-close-all').addEventListener('click', async () => {
   });
   if (!ok) return;
   const r = await act('/api/launchers/close-all', {});
-  if (r) toast(state.demo ? "Demo mode: nothing is really closed" : r.closed.length ? `Closed ${r.closed.join(', ')}` : 'Nothing was running', 'ok');
+  if (r) toast(state.demo ? 'Demo mode: nothing is really closed' : r.closed.length ? `Closed ${r.closed.join(', ')}` : 'Nothing was running', 'ok');
   pollSoon(1500);
 });
 
@@ -1655,8 +2662,12 @@ settingsPage.addEventListener('input', e => {
 });
 
 settingsPage.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && e.target.id === 'sgdb-key') $('[data-sact="sgdb-save"]', settingsPage).click();
-  if (e.key === 'Enter' && e.target.id === 'data-path') $('[data-sact="data-move"]', settingsPage).click();
+  if (e.key !== 'Enter') return;
+  const save = { 'sgdb-key': 'sgdb-save', 'steam-key': 'steam-key-save', 'steam-id': 'steam-id-save', 'data-path': 'data-move' }[e.target.id];
+  if (save) {
+    e.preventDefault();
+    $(`[data-sact="${save}"]`, settingsPage).click();
+  }
 });
 
 settingsPage.addEventListener('click', async e => {
@@ -1683,6 +2694,26 @@ settingsPage.addEventListener('click', async e => {
       if (await saveSettings({ sgdb_key: '' }, {}, 'Key removed')) loadLibrary({ quiet: true });
       return;
     case 'sgdb-site': return act('/api/open-url', { url: 'https://www.steamgriddb.com/profile/preferences/api' });
+    case 'steam-key-save': {
+      const v = $('#steam-key').value.trim();
+      if (!v) return toast('Paste your key first', 'error');
+      if (!/^[0-9a-f]{32}$/i.test(v)) return toast("That isn't a Steam Web API key. It's 32 letters and numbers, from steamcommunity.com/dev/apikey.", 'error');
+      return saveSettings({ steam_key: v }, {}, 'Key saved. Asking Steam for your friends…');
+    }
+    case 'steam-key-clear': return saveSettings({ steam_key: '' }, {}, 'Key removed');
+    case 'steam-key-site': return act('/api/open-url', { url: STEAM_KEY_URL });
+    case 'steam-id-save': {
+      const v = $('#steam-id').value.trim();
+      return saveSettings({ steam_id: v }, {}, v ? 'Saved' : "Using this PC's Steam account");
+    }
+    case 'steam-id-clear': return saveSettings({ steam_id: '' }, {}, "Using this PC's Steam account");
+    case 'steam-privacy': return act('/api/open-url', { url: STEAM_PRIVACY_URL });
+    case 'friends-check':
+      if (!friendsOn()) return toast('Turn on “Show your Steam friends” first', 'error');
+      t.disabled = true;
+      await loadFriends(true);
+      if (t.isConnected) t.disabled = false;
+      return;
     case 'art-refresh':
       if (await act('/api/art/refresh', {}, 'Looking again for missing pictures…')) {
         tints.clear();
@@ -1718,7 +2749,7 @@ settingsPage.addEventListener('click', async e => {
   }
 });
 
-/* ---- toolbar ---- */
+/* ---- search, sort, layout ---- */
 
 let searchTimer;
 function applySearch() {
@@ -1726,12 +2757,16 @@ function applySearch() {
   const q = searchBox.value.trim();
   if (q === state.search) return;
   state.search = q;
-  if (state.page !== 'games') {
-    if (q) go('games');                         // typing a search shows the games; clearing it stays put
+  if (state.page !== 'library') {
+    if (q) go('library');                       // typing a search shows your games; clearing it stays put
   } else {
-    renderGames();
+    renderLibrary();
     content.scrollTop = 0;
   }
+}
+function clearSearch() {
+  searchBox.value = '';
+  applySearch();
 }
 function focusSearch() {
   searchBox.focus();
@@ -1754,12 +2789,8 @@ searchBox.addEventListener('keydown', e => {
   } else if (e.key === 'Escape') {
     e.preventDefault();
     e.stopPropagation();
-    if (searchBox.value) {
-      searchBox.value = '';
-      applySearch();
-    } else {
-      searchBox.blur();
-    }
+    if (searchBox.value) clearSearch();
+    else searchBox.blur();
   }
 });
 
@@ -1767,8 +2798,8 @@ function setSort(v) {
   state.sort = v;
   $('#sort').value = v;
   localStorage.setItem('gh.sort', v);
-  if (state.view === 'recent' && v !== 'recent') go('games', { view: 'all' });
-  else renderGames();
+  if (state.view === 'recent' && v !== 'recent') setFilter({ view: 'all' });
+  else renderLibrary({ flip: content.scrollTop < 160 });
 }
 $('#sort').addEventListener('change', e => setSort(e.target.value));
 $('#list').addEventListener('click', e => {
@@ -1789,8 +2820,7 @@ $('.seg').addEventListener('click', e => {
   state.layout = b.dataset.layout;
   localStorage.setItem('gh.layout', state.layout);
   syncLayout();
-  if (state.page === 'games') renderGames();
-  else go('games');
+  renderLibrary();
 });
 
 $('#size').addEventListener('input', e => {
@@ -1802,11 +2832,17 @@ $('#size').addEventListener('input', e => {
 let resizeTimer;
 addEventListener('resize', () => {
   closeMenu();
+  closePop();
+  hideTip();
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { if (state.page === 'games') renderShelf(); }, 150);
+  resizeTimer = setTimeout(() => {
+    renderSwitcher();
+    renderDock();
+    onScroll(true);
+  }, 120);
 });
 
-/* ---- keyboard ---- */
+/* ---------------- keyboard ---------------- */
 
 document.addEventListener('keydown', e => {
   if (e.key === 'Tab' || e.key.startsWith('Arrow') || e.key === 'Enter') kbdMode = true;
@@ -1824,7 +2860,19 @@ document.addEventListener('keydown', e => {
     }
     return;
   }
+  if ($('#dlg-shot').open) {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      stepShot(e.key === 'ArrowLeft' ? -1 : 1);
+    }
+    return;
+  }
   if (document.querySelector('dialog[open]')) return;
+  if (e.key === 'Escape' && !$('#pop').hidden) {
+    e.preventDefault();
+    closePop(true);
+    return;
+  }
   if ((e.key === '/' && !typing) || (e.key.toLowerCase() === 'f' && (e.ctrlKey || e.metaKey))) {
     e.preventDefault();
     focusSearch();
@@ -1835,20 +2883,26 @@ document.addEventListener('keydown', e => {
     if (back()) e.preventDefault();
     return;
   }
+  if ((e.key === '[' || e.key === ']') && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    e.preventDefault();
+    cycle(e.key === ']' ? 1 : -1);
+    return;
+  }
   const dir = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
-  if (dir && !e.altKey && (t === document.body || t.closest('.card, tr.lrow, .nav, .side-foot, .hero-actions, #now-list'))) {
+  if (dir && !e.altKey && !e.ctrlKey && !t.matches?.('input[type=range]')) {
     e.preventDefault();
     moveFocus(dir);
   }
 });
 document.addEventListener('pointerdown', () => { kbdMode = false; }, true);
 
-/* ---------------- controller ---------------- */
+/* ---------------- moving around with arrows or a controller ---------------- */
 
 const NAV_SEL = 'button, input, select, textarea, summary, [tabindex="0"]';
 
 function navScope() {
   if (!$('#menu').hidden) return $('#menu');
+  if (!$('#pop').hidden) return $('#pop');
   return document.querySelector('dialog[open]') || $('.app');
 }
 
@@ -1858,10 +2912,10 @@ const gap = (a1, a2, b1, b2) => Math.max(0, Math.max(a1, b1) - Math.min(a2, b2))
 function moveFocus(dir) {
   const scope = navScope();
   const cur = document.activeElement;
-  const list = $$(NAV_SEL, scope).filter(el => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length);
+  const list = $$(NAV_SEL, scope).filter(el => el.tabIndex >= 0 && !el.disabled && !el.closest('[inert], [hidden]') && el.getClientRects().length);
   if (!list.length) return;
   if (!cur || cur === document.body || !scope.contains(cur)) {
-    focusEl($('#content .card, #content tr.lrow, #content .big-play', scope) || list[0]);
+    focusEl(list.find(el => el.matches('#content .card, #content tr.lrow, #view-game .play-btn')) || list.find(el => content.contains(el)) || list[0]);
     return;
   }
   const a = cur.getBoundingClientRect();
@@ -1903,24 +2957,35 @@ function focusEl(el) {
 }
 
 function focusedGame() {
-  const item = document.activeElement?.closest?.('.card[data-id], tr.lrow[data-id]');
+  const item = document.activeElement?.closest?.('.card[data-id], tr.lrow[data-id], .sw-item[data-id]');
   if (item) return gameById(item.dataset.id);
-  return state.page === 'detail' ? gameById(state.detailId) : null;
+  return state.page === 'game' ? gameById(state.gameId) : null;
 }
 
-function cycleView(step) {
-  const views = $$('#nav-library [data-view], #nav-launchers [data-view]').map(b => b.dataset.view);
-  if (!views.length) return;
-  const i = Math.max(0, views.indexOf(state.view));
-  go('games', { view: views[(i + step + views.length) % views.length] });
+/* [ and ] (or LB and RB): the next game in the switcher, or the next launcher in the library. */
+function cycle(step) {
+  if (state.page === 'game') {
+    const items = $$('#switcher .sw-item');
+    if (items.length < 2) return;
+    const i = items.findIndex(b => b.dataset.id === state.gameId);
+    const next = items[((i < 0 ? (step > 0 ? -1 : 0) : i) + step + items.length) % items.length];
+    openGame(next.dataset.id, { replace: true });
+  } else if (state.page === 'library') {
+    const pills = $$('#pills [data-store]');
+    if (pills.length < 2 || $('#pills').hidden) return;
+    const i = Math.max(0, pills.findIndex(b => b.dataset.store === state.store));
+    setFilter({ store: pills[(i + step + pills.length) % pills.length].dataset.store });
+    if (padMode || kbdMode) requestAnimationFrame(() => $(state.layout === 'grid' ? '#grid .card' : '#list-body tr.lrow')?.focus({ preventScroll: true }));
+  } else {
+    return;
+  }
   sound('move');
-  requestAnimationFrame(() => $(state.layout === 'grid' ? '#grid .card' : '#list-body tr.lrow')?.focus({ preventScroll: true }));
 }
 
 function setPad(on) {
   if (padMode === on) return;
   padMode = on;
-  document.body.classList.toggle('pad', on);
+  body.classList.toggle('pad', on);
 }
 addEventListener('mousemove', () => setPad(false), { passive: true });
 
@@ -1966,20 +3031,22 @@ function readPad(gp) {
 function padDir(d) {
   setPad(true);
   if (!$('#menu').hidden) menuStep(d === 'up' ? -1 : d === 'down' ? 1 : 0);
+  else if ($('#dlg-shot').open && (d === 'left' || d === 'right')) stepShot(d === 'left' ? -1 : 1);
   else moveFocus(d);
 }
 
-/* A open · B back · X play · Y favorite · LB/RB switch list · Menu: options · View: search */
+/* A open · B back · X play · Y favorite · LB/RB switch game or launcher · Menu: options · View: search */
 function padPress(i) {
   setPad(true);
   const menuOpen = !$('#menu').hidden;
+  const popOpen = !$('#pop').hidden;
   const dlg = document.querySelector('dialog[open]');
   const el = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
   const g = focusedGame();
   if (i === 0) {
     if (!el) return moveFocus('down');
     sound('select');
-    if (el.matches('.card[data-id], tr.lrow[data-id]')) openDetail(el.dataset.id);
+    if (el.matches('.card[data-id], tr.lrow[data-id]')) openGame(el.dataset.id);
     else if (el.matches('select')) {           // a dropdown can't be opened from script: step through it
       el.selectedIndex = (el.selectedIndex + 1) % el.options.length;
       el.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1988,23 +3055,29 @@ function padPress(i) {
     sound('back');
     if (menuOpen) closeMenu(true);
     else if (dlg) dlg.close();
+    else if (popOpen) closePop(true);
     else back();
   } else if (i === 2) {
     if (g && !dlg) play(g);
   } else if (i === 3) {
     if (g && !dlg) toggleFav(g);
   } else if (i === 4 || i === 5) {
-    if (!dlg && !menuOpen) cycleView(i === 4 ? -1 : 1);
+    if ($('#dlg-shot').open) stepShot(i === 4 ? -1 : 1);
+    else if (!dlg && !menuOpen) cycle(i === 4 ? -1 : 1);
   } else if (i === 8) {
     if (!dlg) focusSearch();
   } else if (i === 9) {
     if (menuOpen) closeMenu(true);
-    else if (g && !dlg) openMenu(g, el || $('#view-detail .round[data-act="menu"]'));
+    else if (g && !dlg) {
+      const anchor = el?.closest('.card, tr.lrow, .sw-item') || ($('#sticky').classList.contains('show')
+        ? $('#sticky [data-act="menu"]') : $('#view-game .g-actions [data-act="menu"]')) || el;
+      openMenu(g, anchor);
+    }
   }
 }
 
 addEventListener('gamepadconnected', () => {
-  toast('Controller connected. A: open · X: play · Y: favorite · B: back · LB/RB: switch list', 'ok');
+  toast('Controller connected. A: open · X: play · Y: favorite · B: back · LB/RB: switch game or launcher', 'ok');
   if (!pad.raf && !pad.timer) padTick();
 });
 
@@ -2023,27 +3096,33 @@ function heartbeat() {
 addEventListener('pagehide', () => navigator.sendBeacon('/api/bye', JSON.stringify({ cid: CID, token: TOKEN })));
 addEventListener('pageshow', e => { if (e.persisted) heartbeat(); });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) {
-    heartbeat();
-    refreshStatus();
-  }
+  if (document.hidden) return;
+  heartbeat();
+  refreshStatus();
+  if (friendsOn() && (!state.friends || Date.now() / 1000 - (state.friends.updated || 0) > 60)) loadFriends();
 });
 
 (async function start() {
   history.scrollRestoration = 'manual';
-  history.replaceState({ page: 'games', view: 'all', idx: 0 }, '');
+  history.replaceState({ page: 'game', id: null, view: 'all', store: '', idx: 0 }, '');
+  backdropEl.classList.add('empty');
   $('#sort').value = state.sort;
   $('#size').value = state.size;
   root.style.setProperty('--card', `${state.size}px`);
-  $('#recent-row').setAttribute('role', 'list');
   syncLayout();
+  render();                                        // the frame right away; the games fill in
   const slow = setTimeout(() => { if (!state.loaded) $('#loading').hidden = false; }, 150);
   heartbeat();
   setInterval(heartbeat, 10000);
-  setInterval(() => { if (!document.hidden && state.page === 'games') renderGames(); }, 60000);   // "5 min ago" stays true
-  loadSettings().then(() => { if (state.page === 'launchers') renderLaunchers(); });
-  await loadLibrary();
+  setInterval(() => {                              // "5 min ago" stays true
+    if (document.hidden) return;
+    if (state.page === 'library') renderLibrary();
+    else if (state.page === 'game') updateGameLive();
+  }, 60000);
+  await Promise.all([loadSettings(), loadLibrary()]);
   clearTimeout(slow);
+  render();
+  loadFriends();
   pollSoon(state.ready ? 1500 : 700);
   if (navigator.getGamepads && [...navigator.getGamepads()].some(Boolean)) padTick();
 }());

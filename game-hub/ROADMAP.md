@@ -15,10 +15,12 @@ the way the rest of the time.
 - Skip the launcher when a game doesn't need it (DRM-free GOG games).
 
 **Good-looking**
-- Dark and minimal, with the game art doing the talking: 2:3 covers, 16:9 backgrounds, logos, icons.
-- Grid, list and a page per game, with a "Jump back in" row at the top.
+- Dark first, with the game art doing the talking: 16:9 backgrounds that fill the window, 2:3 posters,
+  logos, round icons. Glass panels float over the art.
+- Four zones: a slim rail on the left, a quick switcher and status at the top, the page in the middle,
+  and friends on the right.
 - Each game page is tinted with its cover's main color.
-- Short animations (under 200 ms), Segoe UI Variable, themes and accent colors.
+- Short animations (under 400 ms, none if Windows asks for less motion), Segoe UI Variable, themes and accent colors.
 - Works with a controller, with optional sounds.
 
 **Safe**
@@ -35,6 +37,8 @@ the way the rest of the time.
 | 2 | Saved library for instant start, cover art (Steam + SteamGridDB), pictures cached on disk | ✅ v2 |
 | 3 | Playtime, tray, close launchers after playing | ✅ v2 |
 | 4 | Animations, controller, themes | ✅ v2 |
+| 5 | New look: full-screen game pages, quick switcher, posters with store filters | ✅ v3 |
+| 6 | Game info and screenshots from the Steam store, wallpapers, Steam friends | ✅ v3 |
 
 ## What's in version 2
 
@@ -57,6 +61,26 @@ the way the rest of the time.
 - [x] Keyboard: `/` search, Enter plays the top result, arrows move, Esc goes back
 - [x] Tests (45), `--self-test`, and a Windows build on GitHub that checks the finished `GameHub.exe`
 
+## What's in version 3
+
+- [x] New layout: floating rail (Home, Library, Launchers, Settings), a top bar with the quick switcher,
+      what's running, search and you, and a friends bar on the right
+- [x] Home is a full-screen game page: the background fills the window with layered shading, pills for
+      store, genres and playtime, the logo or a big title, Play, Favorite, Edit and ⋯
+- [x] Quick switcher: round icons of what you play lately; the open game grows and shows its name, and
+      the background fades over (the next picture is loaded before it shows)
+- [x] Below the artwork: About, a Details grid, Screenshots (full-size viewer with arrows), Customize
+      wallpaper (Default, any screenshot, or your own picture), sessions and install details
+- [x] A compact bar with Play, Open folder and ⋯ follows you down a game page
+- [x] Library: count badge, a button per launcher with live counts, Show and Sort menus, 2:3 posters with
+      the store and favorite badges, hover lift, and posters that glide into place when a filter changes
+- [x] Game info from the Steam store (no key needed): description, developer, publisher, genres, release
+      date, rating and up to 8 screenshots; kept for a month; other launchers' games matched by name
+- [x] Steam friends (free Steam Web API key): who's online and playing what, profile pictures on the
+      games they play, a friends list, and "Friends are playing" in the library
+- [x] Keyboard `[` `]` and controller LB/RB switch games on a game page and launchers in the library
+- [x] Tests (71), `--self-test` checks the new parts too
+
 ## Ideas for later
 
 Not built yet. Pick any of these when the PC is up and running.
@@ -64,7 +88,8 @@ Not built yet. Pick any of these when the PC is up and running.
 - **TV mode**: full screen, bigger covers, made for the couch and a controller.
 - **Collections**: your own shelves like "Co-op with friends", "Backlog" or "Finished".
 - **Playtime charts**: hours per week, most played this month.
-- **Import Steam playtime**: bring in the hours Steam already counted (needs a free Steam Web API key).
+- **Import Steam playtime**: bring in the hours Steam already counted (uses the same Steam Web API key as friends).
+- **Join a friend**: a button that starts the game a friend is playing and opens their Steam profile.
 - **More launchers**: itch.io, Humble App, Legacy Games, emulators such as RetroArch.
 - **Instant change notices**: let Windows tell Game Hub the moment a launcher's folder changes, instead of
   checking every 15 seconds.
@@ -76,5 +101,6 @@ Not built yet. Pick any of these when the PC is up and running.
 1. Ask Claude to upload the code to GitHub. The workflow then tests it on a real Windows machine and builds
    `GameHub.exe`.
 2. Download `GameHub.exe` (see the README), run it, and check that every launcher's games show up.
-3. Optional: add a SteamGridDB key in Settings → Artwork for more pictures.
+3. Optional: add a SteamGridDB key in Settings → Artwork for more pictures, and a Steam Web API key
+   in Settings → Steam friends to see your friends.
 4. Tell Claude about anything that's missing, slow or wrong, and pick the next idea from the list above.

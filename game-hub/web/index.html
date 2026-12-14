@@ -5,134 +5,160 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="hub-token" content="{{TOKEN}}">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0d0e12">
 <title>Game Hub</title>
 <link rel="icon" href="/static/icon.png">
 <link rel="stylesheet" href="/static/style.css?v={{VERSION}}">
 </head>
-<body>
+<body data-page="game">
+
+<!-- The game's art fills the whole window, behind everything else. Two layers, so a new game fades in. -->
+<div class="backdrop" id="backdrop" aria-hidden="true">
+  <div class="bd-fallback"></div>
+  <img class="bd-img" alt="" draggable="false">
+  <img class="bd-img" alt="" draggable="false">
+  <div class="bd-scrim"></div>
+  <div class="bd-scroll"></div>
+</div>
 <div class="app">
-  <aside class="sidebar">
-    <div class="brand">
-      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+  <div class="top-fade" aria-hidden="true"></div>
+  <nav class="rail glass" aria-label="Main">
+    <div class="rail-logo" aria-hidden="true">
+      <svg viewBox="0 0 32 32">
         <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9b7bff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
         <rect width="32" height="32" rx="9" fill="url(#lg)"/>
         <path d="M13 10.2v11.6a.9.9 0 0 0 1.37.77l9.2-5.8a.9.9 0 0 0 0-1.54l-9.2-5.8A.9.9 0 0 0 13 10.2z" fill="#fff"/>
         <circle cx="8" cy="9" r="1.6" fill="#fff" opacity=".85"/><circle cx="8" cy="23" r="1.6" fill="#fff" opacity=".85"/>
       </svg>
-      <span>Game Hub</span>
-      <span id="demo-badge" class="demo" hidden>Demo</span>
     </div>
-    <nav class="nav" id="nav-library" aria-label="Library"></nav>
-    <div id="now-playing" class="now" hidden>
-      <div class="nav-heading">Now playing</div>
-      <div id="now-list"></div>
-    </div>
-    <div class="nav-heading">Launchers</div>
-    <nav class="nav" id="nav-launchers" aria-label="Launchers"></nav>
-    <div class="side-foot">
-      <button class="side-btn" id="btn-manage" type="button" title="Manage launchers">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
-        <span class="label">Launchers</span>
-        <span class="live-count" id="live-count" hidden></span>
-      </button>
-      <button class="side-btn" id="btn-settings" type="button" title="Settings">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-        <span class="label">Settings</span>
-      </button>
-    </div>
-  </aside>
+    <button class="rail-btn" type="button" data-nav="game" data-tip="Home" aria-label="Home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.6 12 3.8l8.5 6.8V19a1.5 1.5 0 0 1-1.5 1.5h-4.2v-5.7H9.2v5.7H5A1.5 1.5 0 0 1 3.5 19z"/></svg>
+    </button>
+    <button class="rail-btn" type="button" data-nav="library" data-tip="Library" aria-label="Library">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>
+    </button>
+    <button class="rail-btn" type="button" data-nav="launchers" data-tip="Launchers" aria-label="Launchers">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
+      <span class="rail-num" id="live-count" hidden></span>
+    </button>
+    <span class="rail-sep" aria-hidden="true"></span>
+    <button class="rail-btn" type="button" id="btn-add" data-tip="Add a game" aria-label="Add a game">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <button class="rail-btn" type="button" id="btn-random" data-tip="Surprise me" aria-label="Surprise me: pick a random game">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" class="f"/><circle cx="15.5" cy="15.5" r="1.2" class="f"/><circle cx="12" cy="12" r="1.2" class="f"/></svg>
+    </button>
+    <button class="rail-btn" type="button" id="btn-rescan" data-tip="Look for new games" aria-label="Look for new games now">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+    </button>
+    <span class="rail-grow" aria-hidden="true"></span>
+    <button class="rail-btn" type="button" data-nav="settings" data-tip="Settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </nav>
 
-  <main class="main">
-    <header class="topbar">
-      <label class="search">
+  <header class="topbar">
+    <div class="switcher" id="switcher" role="toolbar" aria-label="Switch game"></div>
+    <div class="top-right">
+      <span id="demo-badge" class="demo" hidden>Demo</span>
+      <label class="search glass">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="search" type="search" placeholder="Search your games" autocomplete="off" spellcheck="false" aria-label="Search your games">
-        <kbd title="Press / to search">/</kbd>
+        <kbd aria-hidden="true">/</kbd>
       </label>
-      <div class="tools">
-        <select id="sort" aria-label="Sort games">
-          <option value="name">A&ndash;Z</option>
-          <option value="recent">Recently played</option>
-          <option value="playtime">Most played</option>
-          <option value="launcher">By launcher</option>
-        </select>
-        <div class="seg" role="group" aria-label="Layout">
-          <button type="button" data-layout="grid" title="Covers" aria-label="Covers"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg></button>
-          <button type="button" data-layout="list" title="List" aria-label="List"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" class="f"/><circle cx="4.5" cy="12" r="1" class="f"/><circle cx="4.5" cy="18" r="1" class="f"/></svg></button>
-        </div>
-        <input id="size" type="range" min="130" max="250" step="10" aria-label="Card size" title="Card size">
-        <button class="btn ghost icon-only" id="btn-random" type="button" title="Surprise me: pick a random game" aria-label="Surprise me">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" class="f"/><circle cx="15.5" cy="15.5" r="1.2" class="f"/><circle cx="12" cy="12" r="1.2" class="f"/></svg>
-        </button>
-        <button class="btn ghost icon-only" id="btn-rescan" type="button" title="Look for new games now" aria-label="Rescan">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
-        </button>
-        <button class="btn primary" id="btn-add" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          <span>Add game</span>
-        </button>
-      </div>
-    </header>
-
-    <div class="content" id="content">
-      <section id="view-games" class="page">
-        <div class="view-head">
-          <h1 id="view-title">All games</h1>
-          <span id="view-count" class="count"></span>
-          <span id="scanning" class="scanning" hidden><span class="spinner sm"></span>Checking for new games&hellip;</span>
-        </div>
-        <div id="recent" class="recent" hidden>
-          <h2 class="sub-h">Jump back in</h2>
-          <div class="recent-row" id="recent-row"></div>
-        </div>
-        <div id="grid" class="grid" role="list"></div>
-        <div id="list-wrap" hidden>
-          <table class="list" id="list">
-            <thead><tr>
-              <th class="c-art"></th>
-              <th><button type="button" data-sort="name">Name</button></th>
-              <th class="c-l"><button type="button" data-sort="launcher">Launcher</button></th>
-              <th class="c-n"><button type="button" data-sort="playtime">Playtime</button></th>
-              <th class="c-d"><button type="button" data-sort="recent">Last played</button></th>
-              <th class="c-act"></th>
-            </tr></thead>
-            <tbody id="list-body"></tbody>
-          </table>
-        </div>
-        <div id="empty" class="empty" hidden></div>
-      </section>
-
-      <section id="view-detail" class="page detail" hidden></section>
-
-      <section id="view-launchers" class="page" hidden>
-        <div class="view-head">
-          <h1>Launchers</h1>
-          <span id="launch-count" class="count"></span>
-          <button class="btn danger" id="btn-close-all" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
-            <span>Close all running</span>
-          </button>
-        </div>
-        <p class="hint" id="launchers-hint">Open or close any launcher from here. Closing a launcher can also close a game you started from it.</p>
-        <div class="lgrid" id="lgrid"></div>
-        <div id="missing-wrap">
-          <h2 class="sub-h">Not found on this PC</h2>
-          <div class="lgrid" id="lgrid-missing"></div>
-        </div>
-        <div class="errors" id="scan-errors" hidden></div>
-      </section>
-
-      <section id="view-settings" class="page settings" hidden></section>
-
-      <div id="loading" class="loading" hidden>
-        <div class="spinner"></div>
-        <p>Looking for your games&hellip;</p>
-      </div>
+      <button type="button" class="now-chip glass" id="now-chip" hidden></button>
+      <span class="scan-ind glass" id="scanning" data-tip="Checking for new games…" hidden><span class="spinner sm"></span></span>
+      <button type="button" class="me glass" id="me-btn" data-tip="Steam friends" aria-label="Steam friends"></button>
     </div>
+  </header>
+
+  <aside class="dock glass" id="dock" aria-label="Steam friends" hidden>
+    <button type="button" class="dock-head" id="dock-head" data-tip="Friends" aria-label="All friends">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6M18.5 14.8c1.7.8 2.8 2.5 3.1 5.2"/></svg>
+      <span class="dock-num" id="dock-num" hidden></span>
+    </button>
+    <span class="dock-sep" aria-hidden="true"></span>
+    <div class="dock-list" id="dock-list"></div>
+  </aside>
+
+  <main class="content" id="content">
+    <section id="view-game" class="page gpage" hidden></section>
+
+    <section id="view-library" class="page library" hidden>
+      <div class="lib-head">
+        <h1>Library <span class="count-badge" id="lib-count"></span></h1>
+        <span id="lib-scanning" class="scanning" hidden><span class="spinner sm"></span>Checking for new games&hellip;</span>
+        <div class="lib-tools">
+          <select id="filter" class="glass-select" aria-label="Show">
+            <option value="all">All games</option>
+            <option value="favorites">Favorites</option>
+            <option value="recent">Recently played</option>
+            <option value="friends">Friends are playing</option>
+            <option value="hidden">Hidden</option>
+          </select>
+          <select id="sort" class="glass-select" aria-label="Sort games">
+            <option value="name">A&ndash;Z</option>
+            <option value="recent">Recently played</option>
+            <option value="playtime">Most played</option>
+            <option value="launcher">By launcher</option>
+          </select>
+          <div class="seg glass" role="group" aria-label="Layout">
+            <button type="button" data-layout="grid" aria-label="Covers" data-tip="Covers"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg></button>
+            <button type="button" data-layout="list" aria-label="List" data-tip="List"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" class="f"/><circle cx="4.5" cy="12" r="1" class="f"/><circle cx="4.5" cy="18" r="1" class="f"/></svg></button>
+          </div>
+          <input id="size" type="range" min="130" max="250" step="10" aria-label="Cover size" data-tip="Cover size">
+        </div>
+      </div>
+      <div class="pills" id="pills" role="toolbar" aria-label="Launchers"></div>
+      <div id="grid" class="grid" role="list"></div>
+      <div id="list-wrap" hidden>
+        <table class="list" id="list">
+          <thead><tr>
+            <th class="c-art"></th>
+            <th><button type="button" data-sort="name">Name</button></th>
+            <th class="c-l"><button type="button" data-sort="launcher">Launcher</button></th>
+            <th class="c-n"><button type="button" data-sort="playtime">Playtime</button></th>
+            <th class="c-d"><button type="button" data-sort="recent">Last played</button></th>
+            <th class="c-act"></th>
+          </tr></thead>
+          <tbody id="list-body"></tbody>
+        </table>
+      </div>
+      <div id="empty" class="empty" hidden></div>
+    </section>
+
+    <section id="view-launchers" class="page launchers" hidden>
+      <div class="view-head">
+        <h1>Launchers</h1>
+        <span id="launch-count" class="count-badge"></span>
+        <button class="btn danger" id="btn-close-all" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
+          <span>Close all running</span>
+        </button>
+      </div>
+      <p class="hint" id="launchers-hint">Open or close any launcher from here. Closing a launcher can also close a game you started from it.</p>
+      <div class="lgrid" id="lgrid"></div>
+      <div id="missing-wrap">
+        <h2 class="label">Not found on this PC</h2>
+        <div class="lgrid" id="lgrid-missing"></div>
+      </div>
+      <div class="errors" id="scan-errors" hidden></div>
+    </section>
+
+    <section id="view-settings" class="page settings" hidden></section>
   </main>
+
+  <div class="sticky glass" id="sticky" aria-hidden="true"></div>
+
+  <div id="loading" class="loading" hidden>
+    <div class="spinner"></div>
+    <p>Looking for your games&hellip;</p>
+  </div>
 </div>
 
 <div id="menu" class="menu" role="menu" hidden></div>
+<div id="pop" class="pop" hidden></div>
+<div id="tip" class="tip" role="tooltip" hidden></div>
 
 <dialog id="dlg-add" class="dlg">
   <form id="form-add" novalidate>
@@ -225,6 +251,38 @@
       <button type="submit" class="btn primary">Save</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="dlg-wallpaper" class="dlg">
+  <form id="form-wallpaper" novalidate>
+    <h2>Your own wallpaper</h2>
+    <p class="muted">Any picture: a link to one on the web, or a file on your PC. Wide pictures (16:9) look best.</p>
+    <div class="field">
+      <label for="wp-path">Picture</label>
+      <div class="row">
+        <input id="wp-path" name="hero" placeholder="https://&hellip; or C:\Pictures\wallpaper.jpg">
+        <button type="button" class="btn win-only" data-browse="image" data-target="hero">Browse&hellip;</button>
+      </div>
+    </div>
+    <p class="form-error" hidden></p>
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary">Use this picture</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-shot" class="viewer">
+  <div class="viewer-body">
+    <img id="shot-img" alt="">
+    <button type="button" class="vnav prev" data-shot="-1" aria-label="Previous screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="vnav next" data-shot="1" aria-label="Next screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+  </div>
+  <div class="viewer-bar">
+    <span id="shot-caption"></span>
+    <button type="button" class="btn sm" id="shot-wallpaper">Use as wallpaper</button>
+    <button type="button" class="btn sm ghost" data-close>Close</button>
+  </div>
 </dialog>
 
 <dialog id="dlg-confirm" class="dlg small">
