@@ -315,6 +315,13 @@ input[type=range] { width: 96px; accent-color: var(--accent); }
   opacity: calc(1 - var(--sp, 0) * 1.25); transform: translateY(calc(var(--sp, 0) * -36px));
   will-change: opacity, transform;
 }
+/* A new game's title and buttons rise in with its backdrop instead of popping in. */
+.g-hero > * { animation: rise .55s var(--ease) backwards; }
+.g-hero > :nth-child(2), .g-hero > :nth-child(3) { animation-delay: .05s; }
+.g-hero > :nth-child(4) { animation-delay: .1s; }
+.g-hero > :nth-child(n+5) { animation-delay: .15s; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { .g-hero > * { animation: none; } }
 .g-pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .mpill {
   display: inline-flex; align-items: center; gap: 7px;
