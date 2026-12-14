@@ -12,8 +12,10 @@ APPROVED_KEY = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupAppro
 RUN_NAME = "GameHub"
 
 
-def start_command() -> str:
+def start_command(exe: str | None = None) -> str:
     """What Windows runs when you sign in: Game Hub in the tray, without opening a window."""
+    if exe:
+        return f'"{exe}" --tray'
     if getattr(sys, "frozen", False):
         return f'"{sys.executable}" --tray'
     exe = Path(sys.executable)
@@ -68,6 +70,14 @@ def set_autostart(on: bool, name: str = RUN_NAME, command: str | None = None):
         pass
 
 
+def _rewrite_run(command: str, name: str = RUN_NAME):
+    """Change what an existing start-with-Windows entry runs. Unlike set_autostart, this keeps it
+    switched off if you turned it off in Task Manager."""
+    import winreg
+    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
+        winreg.SetValueEx(k, name, 0, winreg.REG_SZ, command)
+
+
 def refresh_autostart():
     """If Game Hub starts with Windows but was moved, point Windows at the new place."""
     if not IS_WIN:
@@ -75,10 +85,18 @@ def refresh_autostart():
     try:
         current = _run_value(RUN_NAME)
         if current and current != start_command():
-            set_autostart(True)
+            _rewrite_run(start_command())
             log.info("Updated the start-with-Windows entry to %s", start_command())
     except OSError:
         log.exception("Couldn't update the start-with-Windows entry")
+
+
+def point_autostart_at(exe: str):
+    """After an update replaced the old GameHub.exe, start with Windows from there again (and not
+    from the new download, which you may delete)."""
+    if IS_WIN and _run_value(RUN_NAME):
+        _rewrite_run(start_command(exe))
+        log.info("Start with Windows opens %s", exe)
 
 
 FILTERS = {

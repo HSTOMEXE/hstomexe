@@ -6,7 +6,7 @@ import shutil
 import webbrowser
 from pathlib import Path
 
-from .common import IS_MAC, IS_WIN, first_file, log
+from .common import IS_MAC, IS_WIN, first_file, log, run_powershell
 
 WINDOW_TITLE = "Game Hub"
 
@@ -106,6 +106,48 @@ def focus_existing() -> bool:
         u.keybd_event(0x12, 0, 0x1 | 0x2, 0)
         u.SetForegroundWindow(hwnd)
     return True
+
+
+def _command_lines(pids) -> dict:
+    """{pid: command line} for these processes (only your own programs can be read)."""
+    ids = " OR ".join(f"ProcessId={int(p)}" for p in pids)
+    script = ("Get-CimInstance Win32_Process -Filter '" + ids + "' | "
+              "ForEach-Object { [string]$_.ProcessId + [char]9 + $_.CommandLine }")
+    out = {}
+    for line in run_powershell(script, timeout=20).splitlines():
+        pid, _, cmd = line.partition("\t")
+        if pid.strip().isdigit():
+            out[int(pid)] = cmd
+    return out
+
+
+def close_windows(hwnds: list, profile: Path) -> int:
+    """Close windows left by a Game Hub that has quit (they'd only say it has stopped). Only
+    windows of the browser started with Game Hub's own profile folder, never your other ones."""
+    if not IS_WIN or not hwnds:
+        return 0
+    ctypes, wintypes, u, _ = _user32()
+    u.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    u.GetWindowThreadProcessId.restype = wintypes.DWORD
+    u.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    u.PostMessageW.restype = wintypes.BOOL
+    u.IsWindow.argtypes = [wintypes.HWND]
+    owners = {}
+    for hwnd in hwnds:
+        pid = wintypes.DWORD(0)
+        u.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if pid.value:
+            owners[hwnd] = pid.value
+    if not owners:
+        return 0
+    lines = _command_lines(set(owners.values()))
+    mark = f"--user-data-dir={profile}".lower()
+    closed = 0
+    for hwnd, pid in owners.items():
+        if mark in lines.get(pid, "").lower() and u.IsWindow(hwnd):
+            u.PostMessageW(hwnd, 0x0010, 0, 0)      # WM_CLOSE: the same as clicking its X
+            closed += 1
+    return closed
 
 
 def allow_foreground():

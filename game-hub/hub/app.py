@@ -11,7 +11,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import APP_NAME, VERSION, system
+from . import APP_NAME, VERSION, system, upgrade
 from .art import Art
 from .common import ASSETS_DIR, IS_WIN, cache_dir, log, read_json
 from .data import Settings, Store, data_dir
@@ -21,7 +21,7 @@ from .scan import scan_all
 from .server import Hub, start_server
 from .stores import LAUNCHERS
 from .tracker import Tracker
-from .window import allow_foreground
+from .window import allow_foreground, close_windows, find_windows
 
 DEFAULT_PORT = 47820
 WATCH_EVERY = 15.0
@@ -94,6 +94,20 @@ def watchdog(hub: Hub):
             return
 
 
+def finish_upgrade(hub: Hub, old: dict, stale: list, cache: Path):
+    """After taking over from an older Game Hub: close its leftover window, replace its file."""
+    if stale:
+        time.sleep(2)                    # the new window first, so the browser doesn't close with the old one
+        try:
+            log.info("Closed %d window(s) of Game Hub %s", close_windows(stale, cache / "window"), old["version"])
+        except Exception:
+            log.exception("Couldn't close the old window")
+    try:
+        upgrade.finish(hub, old)
+    except Exception:
+        log.exception("Replacing the old Game Hub failed")
+
+
 def start_tray(hub: Hub, library: Library, settings: Settings):
     from .tray import Tray
 
@@ -140,9 +154,17 @@ def main(argv=None) -> int:
             print(f"{LAUNCHERS[g['launcher']]['name']:<16} {g['name']}")
         print(f"\n{len(res['games'])} games.", *(f"\n! {e}" for e in res["errors"]))
         return 0
+    old, stale = None, []
     if not args.demo:
         allow_foreground()
-        if signal_running_instance(cache, show=not args.tray):
+        old = upgrade.find_older(cache)       # an older Game Hub is running: this one replaces it
+        if old:
+            log.info("Game Hub %s is running (%s); %s takes over", old["version"], old["path"], VERSION)
+            if upgrade.ask_to_quit(old):
+                stale = find_windows()        # its window stays open saying it stopped; closed below
+            else:
+                old = None
+        if not old and signal_running_instance(cache, show=not args.tray):
             return 0
 
     if args.demo:
@@ -173,7 +195,9 @@ def main(argv=None) -> int:
 
     print(f"{APP_NAME} {VERSION} is running at {hub.url}  (Ctrl+C to quit)", flush=True)
     if not (args.no_window or args.tray) or (tray_mode and not (tray and tray.ok)):
-        hub.open_window()        # (also when --tray was asked for but the tray icon couldn't be shown)
+        hub.open_window(new=bool(old))   # (also when --tray was asked for but the tray icon couldn't be shown)
+    if old:
+        threading.Thread(target=finish_upgrade, args=(hub, old, stale, cache), name="upgrade", daemon=True).start()
     if not args.demo:
         threading.Thread(target=background, args=(library, cached, hub), name="scan", daemon=True).start()
     tracker.start()

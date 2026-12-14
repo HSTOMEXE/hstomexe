@@ -132,6 +132,11 @@ The plan behind the app, and ideas for later, are in [ROADMAP.md](ROADMAP.md).
 > Windows may say **"Windows protected your PC"** because the app isn't signed by a company.
 > Click **More info → Run anyway**. This only happens the first time.
 
+**Updating:** download the new `GameHub.exe` and double-click it, even while the old one is running.
+It closes the old Game Hub, copies itself over the old `GameHub.exe` (so your shortcuts and *Start with
+Windows* open the new version) and says so in the window. Your games, favorites, settings and playtime
+stay as they are. Afterwards you can delete the file you downloaded.
+
 ### Option B: run it with Python
 
 1. Install Python 3.10 or newer from [python.org](https://www.python.org/downloads/)
@@ -218,6 +223,7 @@ Only the Python standard library is used. The code is in `hub/`:
 | `data.py` | `library.json` and `settings.json`: safe saving, backups, moving the data folder |
 | `server.py` | The local server for the window |
 | `tray.py`, `window.py`, `system.py` | Windows bits: tray icon and hotkey, the app window, Start with Windows |
+| `upgrade.py` | Updating by double-click: a newer GameHub.exe closes an older running one and replaces its file |
 | `selftest.py`, `demo.py` | `--self-test` and the `--demo` library |
 
 Each launcher is read from its own records: Steam's `libraryfolders.vdf` and app manifests, Epic's `.item`

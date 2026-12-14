@@ -80,6 +80,9 @@ the way the rest of the time.
       games they play, a friends list, and "Friends are playing" in the library
 - [x] Keyboard `[` `]` and controller LB/RB switch games on a game page and launchers in the library
 - [x] Tests (71), `--self-test` checks the new parts too
+- [x] 3.0.1: updating by double-click. A newer `GameHub.exe` closes an older one that's running, copies
+      itself over the old file and keeps Start with Windows pointing there; the Windows build tests it
+      against the real 2.0.0 exe (93 tests)
 
 ## Ideas for later
 

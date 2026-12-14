@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: read      # to fetch an older build for the update test
 
 jobs:
   build:
@@ -43,6 +44,72 @@ jobs:
           $p = Start-Process -FilePath dist\GameHub.exe -ArgumentList '--self-test', '--out', 'selftest.json' -Wait -PassThru
           Get-Content selftest.json
           if ($p.ExitCode -ne 0) { throw "GameHub.exe self-test failed with exit code $($p.ExitCode)" }
+
+      - name: Get Game Hub 2.0.0 for the update test
+        id: oldexe
+        continue-on-error: true     # old builds expire after 90 days; then the update test is skipped
+        uses: actions/download-artifact@v4
+        with:
+          name: GameHub-windows
+          run-id: 48117873275       # the 2.0.0 build
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/old-gamehub
+
+      - name: Update test (the new GameHub.exe takes over from a running 2.0.0 and replaces its file)
+        if: steps.oldexe.outcome == 'success'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:GAMEHUB_HOME = Join-Path $env:RUNNER_TEMP 'update-home'
+          $installed = Join-Path $env:RUNNER_TEMP 'installed'
+          $downloads = Join-Path $env:RUNNER_TEMP 'downloads'
+          New-Item -ItemType Directory -Force $installed, $downloads | Out-Null
+          Copy-Item (Join-Path $env:RUNNER_TEMP 'old-gamehub\GameHub.exe') (Join-Path $installed 'GameHub.exe')
+          Copy-Item dist\GameHub.exe (Join-Path $downloads 'GameHub.exe')
+          $inst = Join-Path $env:GAMEHUB_HOME 'cache\instance.json'
+          function Wait-Until([scriptblock]$test, [int]$seconds, [string]$what) {
+            $end = (Get-Date).AddSeconds($seconds)
+            while ((Get-Date) -lt $end) { if (& $test) { return }; Start-Sleep -Milliseconds 250 }
+            throw "Timed out waiting for $what"
+          }
+          function Get-Instance { try { Get-Content $inst -Raw -ErrorAction Stop | ConvertFrom-Json } catch { $null } }
+          function Get-Ping($port) { try { Invoke-RestMethod "http://127.0.0.1:$port/api/ping" -TimeoutSec 2 } catch { $null } }
+          function Test-Gone($p) { -not (Get-Process -Id $p.Id -ErrorAction SilentlyContinue) }
+          $old = $null; $new = $null
+          try {
+            $old = Start-Process -FilePath (Join-Path $installed 'GameHub.exe') -ArgumentList '--no-window' -PassThru
+            Wait-Until { $i = Get-Instance; $i -and (Get-Ping $i.port) } 60 'Game Hub 2.0.0 to start'
+            $before = Get-Instance
+            $v = (Get-Ping $before.port).version
+            "Running: Game Hub $v (pid $($before.pid))"
+            if ($v -ne '2.0.0') { throw "Expected 2.0.0, got $v" }
+
+            $new = Start-Process -FilePath (Join-Path $downloads 'GameHub.exe') -ArgumentList '--no-window' -PassThru
+            Wait-Until { $i = Get-Instance; $i -and $i.pid -ne $before.pid -and (Get-Ping $i.port) } 90 'the new Game Hub to take over'
+            $after = Get-Instance
+            $v = (Get-Ping $after.port).version
+            "Took over: Game Hub $v (pid $($after.pid))"
+            if ($v -eq '2.0.0') { throw 'The old version is still answering' }
+            Wait-Until { Test-Gone $old } 30 'Game Hub 2.0.0 to close'
+
+            $h = @{ 'X-Hub-Token' = $after.token }
+            Wait-Until { (Invoke-RestMethod "http://127.0.0.1:$($after.port)/api/status" -Headers $h).upgrade } 60 'the update to finish'
+            $up = (Invoke-RestMethod "http://127.0.0.1:$($after.port)/api/status" -Headers $h).upgrade
+            "Window says: $($up.message)"
+            if (-not $up.ok) { throw 'The update reported a problem' }
+            if ((Get-FileHash (Join-Path $installed 'GameHub.exe')).Hash -ne (Get-FileHash dist\GameHub.exe).Hash) {
+              throw 'The old GameHub.exe was not replaced'
+            }
+            $left = @(Get-ChildItem $installed | ForEach-Object Name)
+            if ($left.Count -ne 1) { throw "Left behind: $($left -join ', ')" }
+
+            Invoke-RestMethod "http://127.0.0.1:$($after.port)/api/quit" -Method Post -Headers $h -ContentType 'application/json' -Body '{}' | Out-Null
+            Wait-Until { Test-Gone $new } 30 'the new Game Hub to quit'
+            'Update test passed.'
+          } finally {
+            '--- gamehub.log ---'
+            Get-Content (Join-Path $env:GAMEHUB_HOME 'cache\gamehub.log') -Tail 40 -ErrorAction SilentlyContinue
+            foreach ($p in @($old, $new)) { if ($p) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } }
+          }
 
       - uses: actions/upload-artifact@v4
         with:

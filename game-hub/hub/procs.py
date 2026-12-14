@@ -168,3 +168,42 @@ def names(max_age: float = 2.0) -> set:
 def invalidate():
     with _lock:
         _cache["t"] = 0.0
+
+
+def exe_path(pid: int) -> str | None:
+    """The program file a process runs from, or None if Windows won't say."""
+    try:
+        if IS_WIN:
+            return _win_path(int(pid))
+        return os.readlink(f"/proc/{int(pid)}/exe")
+    except (OSError, ValueError):
+        return None
+
+
+def alive(pid: int) -> bool:
+    """Is this process still running?"""
+    pid = int(pid or 0)
+    if pid <= 0:
+        return False
+    if IS_WIN:
+        ctypes, wintypes, k32, _ = _win_api()
+        k32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        k32.WaitForSingleObject.restype = wintypes.DWORD
+        h = k32.OpenProcess(0x00100000 | 0x1000, False, pid)   # SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        try:
+            return k32.WaitForSingleObject(h, 0) == 0x102       # WAIT_TIMEOUT: it hasn't ended
+        finally:
+            k32.CloseHandle(h)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    try:   # an ended child that nobody has collected yet still shows up; it isn't running
+        with open(f"/proc/{pid}/stat", encoding="ascii", errors="replace") as f:
+            return f.read().rpartition(")")[2].split()[0] != "Z"
+    except (OSError, IndexError):
+        return True

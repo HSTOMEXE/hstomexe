@@ -182,6 +182,16 @@ def check_autostart() -> dict:
     return {"command": system.start_command()}
 
 
+def check_update() -> dict:
+    """The built GameHub.exe must recognize itself, or updating by double-click can't replace old copies."""
+    from .upgrade import is_older, looks_like_gamehub
+    _check(is_older("2.0.0") and not is_older(VERSION), "version check")
+    if getattr(sys, "frozen", False):
+        _check(looks_like_gamehub(sys.executable), "this GameHub.exe isn't recognized as Game Hub")
+        return {"recognized": True}
+    return {"recognized": None}
+
+
 def self_test(out: str | None = None) -> int:
     report = {"app": APP_NAME, "version": VERSION, "platform": sys.platform,
               "python": sys.version.split()[0], "frozen": bool(getattr(sys, "frozen", False)), "checks": {}}
@@ -209,6 +219,7 @@ def self_test(out: str | None = None) -> int:
     check("web_files", lambda: sorted(p.name for p in WEB_DIR.iterdir()))
     check("assets", lambda: _check((ASSETS_DIR / "icon.ico").is_file(), "icon.ico missing") or "icon.ico")
     check("server", server_roundtrip)
+    check("update", check_update)
     if IS_WIN:
         from .window import find_windows
         check("windows", lambda: {"open_game_hub_windows": len(find_windows())})

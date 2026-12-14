@@ -40,6 +40,7 @@ class Hub:
         self.lock = threading.Lock()
         self.quitting = threading.Event()
         self._last_open = 0.0
+        self.upgrade = None      # set when this copy replaced an older Game Hub (upgrade.finish)
 
     # ---- windows ----
     def heartbeat(self, cid) -> dict:
@@ -87,12 +88,12 @@ class Hub:
                              f"It keeps track of your playtime from here. Click the icon{hotkey} to open it.")
             self.settings.update({"tray_hint_shown": True})
 
-    def open_window(self) -> dict:
+    def open_window(self, new: bool = False) -> dict:
         now = time.time()
         if now - self._last_open < 2:
             return {"ok": True}
         self._last_open = now
-        if focus_existing():
+        if not new and focus_existing():
             return {"ok": True, "focused": True}
         open_app_window(self.url, (self.cache or Path(".")) / "window")
         return {"ok": True}
@@ -106,8 +107,12 @@ class Hub:
     # ---- status and settings ----
     def status(self) -> dict:
         lib = self.library
-        return {"running": lib.running(), "playing": lib.tracker.playing() if lib.tracker else {},
-                "rev": lib.rev, "scanning": lib.scanning, "ready": lib._ready.is_set()}
+        out = {"running": lib.running(), "playing": lib.tracker.playing() if lib.tracker else {},
+               "rev": lib.rev, "scanning": lib.scanning, "ready": lib._ready.is_set()}
+        up = self.upgrade
+        if up and time.time() - up["at"] < 600:       # "Updated to ..." for windows open now
+            out["upgrade"] = {"ok": up["ok"], "message": up["message"]}
+        return out
 
     def settings_info(self) -> dict:
         lib = self.library

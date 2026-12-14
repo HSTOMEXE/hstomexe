@@ -230,7 +230,7 @@ function sound(kind) {
 /* ---------------- toast / confirm / gone / tooltips ---------------- */
 
 let toastTimer;
-function toast(message, kind = 'info', action = null) {
+function toast(message, kind = 'info', action = null, ms = 0) {
   const t = $('#toast');
   t.className = `toast ${kind}`;
   t.innerHTML = `<span>${esc(message)}</span>`;
@@ -248,7 +248,7 @@ function toast(message, kind = 'info', action = null) {
   t.hidden = false;
   requestAnimationFrame(() => t.classList.add('show'));
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(hide, action ? 7000 : kind === 'error' ? 6000 : 3200);
+  toastTimer = setTimeout(hide, ms || (action ? 7000 : kind === 'error' ? 6000 : 3200));
 }
 
 function confirmBox({ title, text, buttons }) {
@@ -366,7 +366,7 @@ async function loadSettings() {
   }
 }
 
-let pollTimer = 0;
+let pollTimer = 0, upgradeShown = false;
 function pollSoon(ms) {
   clearTimeout(pollTimer);
   pollTimer = setTimeout(refreshStatus, ms);
@@ -377,6 +377,10 @@ async function refreshStatus() {
   if (document.hidden || quitting) return;     // starts again when the window is shown
   try {
     const s = await api('/api/status');
+    if (s.upgrade && !upgradeShown) {           // this copy just replaced an older Game Hub
+      upgradeShown = true;
+      toast(s.upgrade.message, s.upgrade.ok ? 'ok' : 'error', null, 9000);
+    }
     const before = Object.keys(state.playing).sort().join();
     const wasReady = state.ready;
     state.running = s.running || {};
