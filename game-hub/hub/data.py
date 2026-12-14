@@ -14,6 +14,7 @@ import threading
 from pathlib import Path
 
 from .common import HubError, config_root, log, read_json, write_json_atomic
+from .friends import parse_account
 from .stores import ADAPTERS
 
 LIBRARY_FILE = "library.json"
@@ -21,6 +22,7 @@ SETTINGS_FILE = "settings.json"
 KEEP_BACKUPS = 14
 
 THEMES = ("midnight", "oled", "slate")
+SECRETS = ("sgdb_key", "steam_key")    # never sent to the app window
 
 
 # --------------------------------------------------------------------------
@@ -165,6 +167,10 @@ class Settings(JsonFile):
         "auto_close_delay": 60,       # seconds; gives launchers time to sync saves to the cloud
         "auto_close_launchers": list(ALL_LAUNCHERS),
         "sgdb_key": "",               # SteamGridDB API key, for artwork Steam doesn't have
+        "game_info": True,            # descriptions, genres and screenshots from the Steam store
+        "friends": True,              # show what your Steam friends are playing (needs steam_key)
+        "steam_key": "",              # Steam Web API key, for your friends list
+        "steam_id": "",               # your Steam profile, if not the one last signed in on this PC
         "theme": "midnight",
         "accent": "",
         "sounds": False,
@@ -180,10 +186,11 @@ class Settings(JsonFile):
     def public(self) -> dict:
         """Settings for the app window. The API key itself never leaves this program."""
         with self.lock:
-            out = {k: v for k, v in self.data.items() if k != "sgdb_key"}
-            key = self.data.get("sgdb_key") or ""
-            out["sgdb_key_set"] = bool(key)
-            out["sgdb_key_hint"] = ("••••" + key[-4:]) if len(key) >= 8 else ""
+            out = {k: v for k, v in self.data.items() if k not in SECRETS}
+            for k in SECRETS:
+                key = self.data.get(k) or ""
+                out[k + "_set"] = bool(key)
+                out[k + "_hint"] = ("••••" + key[-4:]) if len(key) >= 8 else ""
             return out
 
     def update(self, changes: dict) -> dict:
@@ -209,6 +216,18 @@ class Settings(JsonFile):
                     raise HubError("That doesn't look like a SteamGridDB API key. Copy it again from "
                                    "steamgriddb.com → Preferences → API.")
                 clean[k] = key
+            elif k == "steam_key":
+                key = str(v or "").strip()
+                if key and not re.fullmatch(r"[0-9A-Fa-f]{32}", key):
+                    raise HubError("That doesn't look like a Steam Web API key (32 letters and numbers). "
+                                   "Copy it again from steamcommunity.com/dev/apikey.")
+                clean[k] = key
+            elif k == "steam_id":
+                text = str(v or "").strip()
+                if text and not parse_account(text):
+                    raise HubError("Paste your Steam profile link (steamcommunity.com/profiles/… or /id/…) "
+                                   "or your SteamID.")
+                clean[k] = text[:200]
             elif k == "theme":
                 if v not in THEMES:
                     raise HubError("Unknown theme.")

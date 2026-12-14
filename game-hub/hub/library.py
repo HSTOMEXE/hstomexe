@@ -16,7 +16,8 @@ from . import VERSION, data, procs
 from .art import Art
 from .common import HubError, cache_dir, clean_name, config_root, log, make_game, read_json, write_json_atomic
 from .launch import (close_launcher, describe_launch, launch_from_target, launcher_is_running, open_launcher,
-                     open_path, run_launch, run_script, run_script_async, script_env, with_profile)
+                     open_path, open_uri, run_launch, run_script, run_script_async, script_env, with_profile)
+from .meta import MAX_SHOTS, Meta
 from .scan import ScanContext, fingerprint, launchers_with_games, merge, scan_adapters
 from .stores import ADAPTERS, LAUNCHERS
 
@@ -45,6 +46,7 @@ class Library:
         self.cache = Path(cache) if cache else None
         self.demo = demo
         self.art = art or Art((self.cache or cache_dir()) / "art", settings)
+        self.meta = Meta(self.art.dir, self.art, settings)
         self.games: list = []
         self.launchers: dict = {}
         self.results: dict = {}
@@ -380,7 +382,8 @@ class Library:
             v = str(v).strip()
             if k in ART_FIELDS:
                 v = v.strip('"')
-                if v and not re.match(r"^https?://", v, re.I) and not os.path.isfile(v):
+                if v and not re.match(r"^https?://", v, re.I) and not os.path.isfile(v) \
+                        and not (self.demo and re.fullmatch(r"demo-shot:\d", v)):
                     raise HubError(f"Couldn't find that picture file ({k}).")
             elif k in ("before", "after"):
                 if "\n" in v or len(v) > 2000:
@@ -462,12 +465,94 @@ class Library:
         path, _src = self.art.resolve(g, kind, self.display_name(g), self.steam_root, self.override(gid).get(kind))
         return path
 
+    def demo_svg(self, gid, kind) -> str | None:
+        """Demo library only: drawn pictures for backgrounds and screenshots."""
+        if not self.demo:
+            return None
+        from .demo import demo_shot_svg
+        m = re.fullmatch(r"demo-shot:(\d)", self.override(gid).get("hero", "")) if kind == "hero" else None
+        return demo_shot_svg(gid, int(m.group(1))) if m else None
+
     def refresh_art(self, gid=None) -> dict:
         if gid:
             self.get(gid)
         res = self.art.refresh(gid or None)
         self.rev += 1
         return res
+
+    # ------------------------------------------------------------------
+    # Game info and screenshots (from the Steam store)
+    # ------------------------------------------------------------------
+    def game_meta(self, gid) -> dict:
+        g = self.get(gid)
+        name = self.display_name(g)
+        if self.demo:
+            from .demo import demo_meta
+            info = demo_meta(gid, name)
+        else:
+            info = self.meta.get(g, name)
+        out = {k: v for k, v in info.items() if k not in ("shots", "fetched")}
+        out["shots"] = len(info.get("shots") or [])
+        out["wallpaper"] = self._wallpaper_choice(gid, info)
+        return out
+
+    def _wallpaper_choice(self, gid, info) -> str:
+        hero = self.override(gid).get("hero", "")
+        if not hero:
+            return "default"
+        for i, s in enumerate(info.get("shots") or []):
+            if hero in (s.get("full"), f"demo-shot:{i}"):
+                return f"shot:{i}"
+        return "custom"
+
+    def shot_file(self, gid, n, size) -> str | None:
+        try:
+            g = self.get(gid)
+            n = int(n)
+        except (HubError, ValueError):
+            return None
+        url = self.meta.shot_url(g, self.display_name(g), n, size)
+        if not url:
+            return None
+        path, _src = self.art.remote(f"{gid}|shot{n}{size}", url)
+        return path
+
+    def set_wallpaper(self, gid, shot) -> dict:
+        """Use one of the game's screenshots as its background, or go back to the usual one."""
+        g = self.get(gid)
+        value = ""
+        if shot not in (None, "", "default"):
+            try:
+                n = int(shot)
+            except (TypeError, ValueError):
+                raise HubError("Bad screenshot.")
+            if not 0 <= n < MAX_SHOTS:
+                raise HubError("Bad screenshot.")
+            if self.demo:
+                value = f"demo-shot:{n}"
+            else:
+                value = self.meta.shot_url(g, self.display_name(g), n, "full") or ""
+                if not value:
+                    raise HubError("That screenshot isn't available anymore.")
+        with self.store.lock:
+            o = self.store.data["overrides"].setdefault(gid, {})
+            if value:
+                o["hero"] = value
+            else:
+                o.pop("hero", None)
+            if not o:
+                self.store.data["overrides"].pop(gid, None)
+            self.store.save()
+            return self.public_game(g)
+
+    def store_page(self, gid) -> dict:
+        g = self.get(gid)
+        appid = self.meta.cached_appid(g, self.display_name(g))
+        if not appid or not str(appid).isdigit():
+            raise HubError("Game Hub doesn't know this game's store page.")
+        if not self.demo:
+            open_uri(f"steam://store/{int(appid)}")
+        return {"ok": True}
 
     # ------------------------------------------------------------------
     # Launchers

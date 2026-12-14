@@ -13,10 +13,12 @@ from pathlib import Path
 from . import VERSION, system
 from .art import sniff
 from .common import IS_WIN, WEB_DIR, HubError, log
+from .friends import STEAMID, Friends
 from .launch import open_path, open_uri
 from .window import focus_existing, open_app_window
 
-ALLOWED_URLS = ("https://www.steamgriddb.com/profile/preferences/api", "https://www.steamgriddb.com/")
+ALLOWED_URLS = ("https://www.steamgriddb.com/profile/preferences/api", "https://www.steamgriddb.com/",
+                "https://steamcommunity.com/dev/apikey", "https://steamcommunity.com/my/edit/settings")
 
 
 class Hub:
@@ -26,6 +28,7 @@ class Hub:
         self.library = library
         self.settings = settings
         self.cache = cache
+        self.friends = Friends(settings, library)
         self.token = secrets.token_urlsafe(24)
         self.auto_exit = auto_exit
         self.url = ""
@@ -116,8 +119,35 @@ class Hub:
             "tray": {"running": bool(self.tray and self.tray.ok), "hotkey": bool(self.tray and self.tray.hotkey_ok),
                      "error": (self.tray.error if self.tray else "")},
             "sgdb_status": d["artwork"]["steamgriddb_key"],
+            "friends": self.friends_summary(),
             "diagnostics": d,
         }
+
+    # ---- Steam friends ----
+    def friends_info(self, force: bool = False) -> dict:
+        if self.library.demo:
+            from .demo import demo_friends
+            return demo_friends(self.library)
+        return self.friends.snapshot(force)
+
+    def friends_summary(self) -> dict:
+        """What Settings shows about friends (no network: whatever was last heard)."""
+        if self.library.demo:
+            info = self.friends_info()
+        else:
+            info = self.friends.public() if self.friends.status_at else {"status": self.friends.state}
+        me = info.get("me") or {}
+        return {"status": info.get("status") if self.settings.get("steam_key") or self.library.demo else "no_key",
+                "count": len(info.get("friends") or []), "playing": info.get("playing", 0),
+                "online": info.get("online", 0), "me": me.get("name", ""),
+                "account": info.get("account") or {}, "accounts": self.friends.public_accounts()}
+
+    def open_friend(self, steamid: str) -> dict:
+        if not STEAMID.match(str(steamid or "")):
+            raise HubError("Unknown Steam friend.")
+        if not self.library.demo:
+            open_uri(f"steam://url/SteamIDPage/{steamid}")
+        return {"ok": True}
 
     def update_settings(self, body: dict) -> dict:
         changes = body.get("settings") or {}
@@ -129,6 +159,8 @@ class Hub:
         if "sgdb_key" in clean:
             self.library.art.key_state = "unknown"
             self.library.refresh_art()          # look again for the pictures that were missing
+        if {"steam_key", "steam_id", "friends"} & set(clean):
+            self.friends.reset()
         if "autostart" in body:
             system.set_autostart(bool(body["autostart"]))
         return self.settings_info()
@@ -163,12 +195,17 @@ API = {
     ("GET", "/api/settings"): lambda hub, b, q: hub.settings_info(),
     ("GET", "/api/inspect"): lambda hub, b, q: hub.library.inspect(q("id")),
     ("GET", "/api/game"): lambda hub, b, q: hub.library.game_detail(q("id")),
+    ("GET", "/api/meta"): lambda hub, b, q: hub.library.game_meta(q("id")),
+    ("GET", "/api/friends"): lambda hub, b, q: hub.friends_info(q("force") == "1"),
     ("POST", "/api/settings"): lambda hub, b, q: hub.update_settings(b),
     ("POST", "/api/rescan"): lambda hub, b, q: (hub.library.scan(), {**hub.library.snapshot(), **hub.status()})[1],
     ("POST", "/api/launch"): lambda hub, b, q: hub.library.launch(_id(b), b.get("profile") or None),
     ("POST", "/api/favorite"): lambda hub, b, q: hub.library.set_flag("favorites", _id(b), bool(b.get("value"))),
     ("POST", "/api/hide"): lambda hub, b, q: hub.library.set_flag("hidden", _id(b), bool(b.get("value"))),
     ("POST", "/api/edit"): _edit,
+    ("POST", "/api/wallpaper"): lambda hub, b, q: hub.library.set_wallpaper(_id(b), b.get("shot")),
+    ("POST", "/api/store-page"): lambda hub, b, q: hub.library.store_page(_id(b)),
+    ("POST", "/api/friends/open"): lambda hub, b, q: hub.open_friend(str(b.get("steamid") or "")),
     ("POST", "/api/custom/add"): lambda hub, b, q: hub.library.add_custom(b.get("name"), b.get("target"),
                                                                           b.get("args", "")),
     ("POST", "/api/custom/remove"): lambda hub, b, q: hub.library.remove_custom(_id(b)),
@@ -235,6 +272,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": "Not found"}, 404)
         with open(path, "rb") as f:
             self._send(200, f.read(), ctype)
+
+    def _svg(self, text: str | None):
+        """Drawn pictures (demo library only), locked down so they can only ever be pictures."""
+        if not text:
+            return self._json({"error": "No picture"}, 404)
+        self._send(200, text.encode("utf-8"), CONTENT_TYPES[".svg"],
+                   {"Cache-Control": "private, max-age=604800",
+                    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"})
 
     def _image(self, path: str | None):
         if not path:
@@ -307,6 +352,32 @@ class Handler(BaseHTTPRequestHandler):
                 .replace("{{PLATFORM}}", "win" if IS_WIN else "other"))
         self._send(200, html.encode("utf-8"), CONTENT_TYPES[".html"], {"Content-Security-Policy": CSP})
 
+    def _picture(self, kind: str, q):
+        lib = self.server.hub.library
+        if kind == "shot":
+            if lib.demo:
+                from .demo import demo_shot_svg
+                n = q("n")
+                return self._svg(demo_shot_svg(q("id"), int(n)) if n.isdigit() and int(n) < 8 else None)
+            return self._image(lib.shot_file(q("id"), q("n"), q("size") or "thumb"))
+        if kind == "avatar":
+            sid = q("u")
+            if not STEAMID.match(sid):
+                return self._json({"error": "No picture"}, 404)
+            if lib.demo:
+                from .demo import demo_avatar
+                return self._svg(demo_avatar(sid))
+            url = self.server.hub.friends.avatar_url(sid)
+            return self._image(lib.art.remote(f"avatar|{sid}", url)[0] if url else None)
+        svg = lib.demo_svg(q("id"), kind)
+        if svg:
+            return self._svg(svg)
+        found = lib.art_file(q("id"), kind)
+        if not found and lib.demo and kind == "hero":
+            from .demo import demo_shot_svg
+            return self._svg(demo_shot_svg(q("id"), 0))
+        return self._image(found)
+
     def _route(self, method: str):
         if not self._host_ok():
             return self._json({"error": "Forbidden"}, 403)
@@ -331,7 +402,7 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/img/"):
                 if not self._token_ok(q("t")):
                     return self._json({"error": "Forbidden"}, 403)
-                return self._image(hub.library.art_file(q("id"), path[len("/img/"):]))
+                return self._picture(path[len("/img/"):], q)
 
         if path.startswith("/api/"):
             body = self._body() if method == "POST" else {}

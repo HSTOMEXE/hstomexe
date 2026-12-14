@@ -112,6 +112,18 @@ def server_roundtrip() -> dict:
             _check(req("GET", f"/img/cover?id={gid}&t={tok}")[0] == 404, "offline picture should be missing")
             for f in ("app.js", "style.css", "icon.png"):
                 _check(req("GET", "/static/" + f)[0] == 200, f"{f} missing")
+            status, body = req("GET", "/api/meta?id=steam:1086940", token=tok)
+            _check(status == 200 and json.loads(body).get("status") == "ok", "game info failed")
+            status, body = req("GET", "/api/friends", token=tok)
+            friends = json.loads(body).get("friends") if status == 200 else None
+            _check(friends, "friends list failed")
+            _check(req("POST", "/api/wallpaper", {"id": "steam:1086940", "shot": 1}, tok)[0] == 200, "wallpaper failed")
+            _check(req("POST", "/api/wallpaper", {"id": "steam:1086940", "shot": 99}, tok)[0] == 400,
+                   "bad wallpaper accepted")
+            _check(req("POST", "/api/friends/open", {"steamid": "evil"}, tok)[0] == 400, "bad friend id opened")
+            _check(req("GET", f"/img/avatar?u={friends[0]['id']}&t={tok}")[0] == 200, "friend picture failed")
+            _check(req("GET", f"/img/avatar?u=123&t={tok}")[0] == 404, "bad friend id not rejected")
+            _check(req("GET", f"/img/shot?id=steam:1086940&n=0&size=thumb&t={tok}")[0] == 200, "screenshot failed")
             _check(req("GET", "/static/../gamehub.py")[0] == 404, "path traversal not blocked")
             _check(req("GET", "/static/%2e%2e/gamehub.py")[0] == 404, "encoded path traversal not blocked")
             return {"port": port, "games": len(data["games"])}

@@ -167,6 +167,10 @@ class Art:
         """Part of each picture's URL: changes when the picture may have changed, so the window reloads it."""
         return f"{self.epoch}.{self.bumps.get(gid, 0)}"
 
+    def remote(self, ikey: str, url: str, label: str = "Steam") -> tuple:
+        """A picture from a known web address (screenshots, profile pictures), kept on disk like artwork."""
+        return self._cached(ikey, "url:" + url, [(label, lambda: self._get(url))])
+
     # ---- lookups ----
     def _get(self, url: str, headers: dict | None = None) -> bytes:
         host = urllib.parse.urlsplit(url).hostname or ""
